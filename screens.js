@@ -1,0 +1,629 @@
+/* Экраны: доверие, студия и мастера, отзывы, как проходит работа, вопросы, финал. Тексты — SETTINGS.screens.
+   У каждого экрана своё движение: цифры набегают, кадр студии раскрывается до краёв, строки отзыва
+   выезжают из-под маски, шаги работы сменяются на закреплённой сцене, по финальному снимку проходит блик.
+   Как появляются секции, собрано внизу файла, в разделе «Появление».
+   В спокойной версии всё стоит на местах сразу. */
+(function () {
+  "use strict";
+
+  var settings = window.SETTINGS;
+  var data = settings.screens;
+  var Site = window.Site;
+  var Photos = window.Photos;
+  var $ = function (selector) { return document.querySelector(selector); };
+  var NS = "http://www.w3.org/2000/svg";
+
+  function add(parent, tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return parent.appendChild(el);
+  }
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+  function isSmall() { return window.innerWidth < 900; }
+  function still() { return Site.reducedMotion(); }
+
+  // ── Вставки {ceramic.warranty}, {rating}… берут цены, сроки и гарантии из списка услуг ──
+  function service(id) { return settings.services.find(function (item) { return item.id === id; }); }
+  function fill(text) {
+    return String(text).replace(/\{(\w+)(?:\.(\w+))?\}/g, function (whole, id, field) {
+      if (id === "rating") return data.rating.value;
+      if (id === "count") return data.rating.count;
+      if (id === "votes") return data.rating.count + " " + plural(data.rating.count, data.rating.votes);
+      var item = service(id);
+      if (!item) return whole;
+      if (field === "price") return Site.fromPrice(Site.price("service", id, settings.carClass));
+      return item[field] || "";
+    });
+  }
+
+  // forms: [1 и 21, 2–4, 5–20 и 11–14]
+  function plural(n, forms) {
+    var ten = n % 10, hundred = n % 100;
+    if (ten === 1 && hundred !== 11) return forms[0];
+    if (ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14)) return forms[1];
+    return forms[2];
+  }
+
+  function icon(parent, className, paths, box) {
+    var svg = parent.appendChild(document.createElementNS(NS, "svg"));
+    svg.setAttribute("viewBox", box || "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    if (className) svg.setAttribute("class", className);
+    paths.forEach(function (d) {
+      var path = svg.appendChild(document.createElementNS(NS, "path"));
+      path.setAttribute("d", d);
+    });
+    return svg;
+  }
+  var CAMERA = ["M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z", "M12 16.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"];
+  var STAR = "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z";
+  var CHECKS = ["M2.5 12.6l4.2 4.2L14.6 8.4", "M10.6 15.3l1.5 1.5 8.2-8.4"];
+  var PIN = "M12 21.5s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0c0 5-6.5 11.2-6.5 11.2zM12 12.6a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z";
+
+  // ── Снимки ниже первого экрана грузятся после него и только рядом с экраном ──
+
+  var waiting = [];
+  var loaded = document.readyState === "complete";
+  var watcher = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      watcher.unobserve(entry.target);
+      entry.target.load();
+    });
+  }, { rootMargin: "120% 0px" });
+  function later(el, load) {
+    el.load = load;
+    if (loaded) watcher.observe(el); else waiting.push(el);
+  }
+  if (!loaded) {
+    window.addEventListener("load", function () {
+      loaded = true;
+      waiting.forEach(function (el) { watcher.observe(el); });
+    }, { once: true });
+  }
+  // Снимок, который уже лежит в photos. Картинка появляется, только когда файл нашёлся
+  function picture(parent, name, alt) {
+    later(parent, function () {
+      Photos.find(name, isSmall()).then(function (url) {
+        if (!url) return;
+        var image = add(parent, "img", "");
+        image.alt = alt || "";
+        image.decoding = "async";
+        image.src = url;
+      });
+    });
+  }
+
+  /* Заглушка с подписью. Появится photos/<name>.webp — на её месте сам встанет снимок */
+  function slot(parent, name, caption, className) {
+    var box = add(parent, "figure", "slot " + (className || ""));
+    box.dataset.photo = name;
+    var empty = add(box, "div", "slot__empty");
+    icon(empty, "slot__icon", CAMERA);
+    add(empty, "p", "slot__caption", caption);
+    if (/^master-[123]$/.test(name)) return box;
+    later(box, function () {
+      Photos.find(name, isSmall()).then(function (url) {
+        if (!url) return;
+        var image = add(box, "img", "slot__img");
+        image.alt = caption;
+        image.onload = function () { box.classList.add("has-photo"); };
+        image.src = url;
+      });
+    });
+    return box;
+  }
+
+  function stars(parent) {
+    var row = add(parent, "span", "stars");
+    row.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 5; i++) icon(row, "", [STAR]);
+    return row;
+  }
+  function source(parent, text) {
+    var line = add(parent, "p", "source");
+    icon(line, "source__pin", [PIN]);
+    add(line, "span", "", text);
+    return line;
+  }
+
+  // ── Доверие: цифры набегают ─────────────────────────────
+
+  var trust = $(".trust");
+  var trustList = add(trust, "ul", "trust__list");
+  var counters = [];
+  data.trust.forEach(function (item) {
+    var li = add(trustList, "li", "trust__item");
+    var value = fill(item.value);
+    var number = add(li, "b", "trust__value", value);
+    number.dataset.value = value;
+    add(li, "span", "trust__label", fill(item.label));
+    var match = /\d+(?:\s\d{3})*(?:,\d+)?/.exec(value);
+    if (match) counters.push({ el: number, value: value, match: match });
+  });
+
+  function count(item, t) {
+    var digits = item.match[0];
+    var decimals = (digits.split(",")[1] || "").length;
+    var target = parseFloat(digits.replace(/[\s ]/g, "").replace(",", "."));
+    var from = target > 1900 && target < 2100 ? target - 17 : 0; // год листается, а не растёт с нуля
+    var now = from + (target - from) * t;
+    var text = decimals ? now.toFixed(decimals).replace(".", ",") : String(Math.round(now));
+    if (!decimals && /[\s ]/.test(digits)) text = text.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    var label = item.value.slice(0, item.match.index) + text + item.value.slice(item.match.index + digits.length);
+    if (item.el.textContent !== label) item.el.firstChild.nodeValue = label;
+  }
+  var counting = 0;
+  function startCount() {
+    trust.classList.add("is-counting");
+    var widths = counters.map(function (item) { return item.el.offsetWidth; });
+    counters.forEach(function (item, i) { item.el.style.minWidth = widths[i] + "px"; });
+    var start = performance.now();
+    (function frame(time) {
+      var t = clamp((time - start) / 1600, 0, 1);
+      if (t === 1) return stopCount();
+      counters.forEach(function (item) { count(item, 1 - Math.pow(1 - t, 4)); });
+      counting = requestAnimationFrame(frame);
+    })(start);
+  }
+  function stopCount() {
+    cancelAnimationFrame(counting);
+    trust.classList.remove("is-counting");
+    counters.forEach(function (item) { item.el.textContent = item.value; item.el.style.minWidth = ""; });
+  }
+
+  // ── Студия и мастера: кадр бокса раскрывается до краёв ──
+
+  var studio = $(".studio");
+  var studioHead = add(studio, "div", "studio__head");
+  add(studioHead, "h2", "", data.studio.title);
+  add(studioHead, "p", "", data.studio.text);
+  var studioShot = slot(studio, data.studio.photo, data.studio.caption, "studio__photo");
+  var masters = add(studio, "ul", "masters");
+  data.masters.forEach(function (item) {
+    var li = add(masters, "li", "master");
+    slot(li, item.photo, item.caption, "master__photo");
+    var about = add(li, "div", "master__about");
+    add(about, "h3", "master__name", item.name);
+    add(about, "p", "master__role", item.role + " · " + item.years);
+    add(about, "p", "master__pride", item.pride);
+  });
+
+  // ── Отзывы: светлый экран, первый отзыв крупно ─────────
+
+  var reviews = $(".reviews");
+  var reviewsHead = add(reviews, "div", "reviews__head");
+  add(reviewsHead, "h2", "", data.reviews.title);
+  var score = add(reviewsHead, "div", "score");
+  add(score, "b", "score__value", data.rating.value);
+  var scoreSide = add(score, "div", "score__side");
+  stars(scoreSide);
+  source(scoreSide, fill("{votes}"));
+
+  var reviewList = add(reviews, "div", "reviews__list");
+  var more;
+  data.reviews.list.forEach(function (item, index) {
+    if (index === 1) more = add(reviewList, "div", "reviews__more");
+    var card = add(index ? more : reviewList, "article", "review" + (index ? "" : " review--main"));
+    slot(card, item.photo, item.caption, "review__photo");
+    var body = add(card, "div", "review__body");
+    var top = add(body, "div", "review__top");
+    stars(top);
+    add(top, "span", "review__date", item.date);
+    add(body, "p", "review__work", item.work);
+    add(body, "blockquote", "review__text", item.text);
+    var who = add(body, "p", "review__who");
+    add(who, "span", "review__name", item.name);
+    add(who, "span", "review__car", item.car);
+    source(body, data.rating.review);
+  });
+
+  /* Строки выезжают из-под маски. Потом текст снова обычный: переносы живут с шириной.
+     Возвращает, когда тронется последняя строка */
+  var quote = $(".review--main .review__text");
+  function highlight(el, phrase) {
+    if (!el || !phrase) return;
+    var text = el.textContent;
+    var start = text.indexOf(phrase);
+    if (start < 0) return;
+    el.textContent = text.slice(0, start);
+    add(el, "span", "heading-accent", phrase);
+    el.append(text.slice(start + phrase.length));
+  }
+
+  function splitLines(el, wait, move) {
+    var words = el.textContent.split(" ");
+    el.textContent = "";
+    var spans = words.map(function (word, index) {
+      return add(el, "span", "", word + (index < words.length - 1 ? " " : ""));
+    });
+    var lines = [];
+    spans.forEach(function (span) {
+      var line = lines[lines.length - 1];
+      if (!line || Math.abs(line.top - span.offsetTop) > 4) lines.push(line = { top: span.offsetTop, words: [] });
+      line.words.push(span.textContent);
+    });
+    el.textContent = "";
+    lines.forEach(function (line, index) {
+      var mask = add(el, "span", "line");
+      var inner = add(mask, "span", "line__in", line.words.join(""));
+      highlight(inner, el.dataset.accent);
+      move(inner, "line", wait + index * 90);
+    });
+    return wait + lines.length * 90;
+  }
+
+  // ── Как проходит работа: шаги сменяются на закреплённой сцене ──
+
+  var process = $(".process");
+  var processStage = add(process, "div", "process__stage");
+  add(processStage, "h2", "process__title", data.process.title);
+  var stepList = add(processStage, "ol", "steps");
+  var steps = data.process.steps.map(function (item, index) {
+    var li = add(stepList, "li", "step");
+    li.style.setProperty("--n", index + 1);
+    var body = add(li, "div", "step__body");
+    var title = add(body, "h3", "step__title");
+    add(title, "span", "step__num", String(index + 1));
+    title.append(item.title);
+    add(body, "p", "step__text", fill(item.text));
+    var figure = add(li, "figure", "step__picture");
+    if (item.picture === "chat") drawChat(figure);
+    else picture(figure, item.picture, data.process.pictures[item.picture] || "");
+    return li;
+  });
+
+  // Переписка в Telegram нарисована вёрсткой: цена и срок — из списка услуг.
+  function drawChat(figure) {
+    var chat = data.process.chat;
+    var talk = add(figure, "div", "talk");
+    var head = add(talk, "div", "talk__head");
+    add(head, "span", "talk__avatar", settings.studio.name.slice(0, 1));
+    var who = add(head, "div", "");
+    add(who, "p", "talk__name", settings.studio.name);
+    add(who, "p", "talk__status", chat.status);
+    var feed = add(talk, "div", "talk__feed");
+    var mine = add(feed, "div", "bubble bubble--out bubble--photo");
+    picture(add(mine, "span", "bubble__shot"), "compare-2-dirty", "");
+    var caption = add(mine, "p", "bubble__caption", chat.client);
+    var stamp = add(caption, "time", "bubble__time", chat.clientTime);
+    icon(stamp, "bubble__read", CHECKS);
+    var answer = add(feed, "div", "bubble bubble--in");
+    var reply = add(answer, "p", "", fill(chat.studio));
+    add(reply, "time", "bubble__time", chat.studioTime);
+  }
+
+  var active = -1;
+  function setStep(index) {
+    if (index === active) return;
+    active = index;
+    steps.forEach(function (li, i) {
+      li.classList.toggle("is-active", i === index);
+      li.classList.toggle("is-past", i < index);
+    });
+  }
+  // Закрепляем, только когда сцена целиком помещается в окно и движение не выключено
+  var pinned = false;
+  process.style.setProperty("--steps", steps.length);
+  function configureProcess() {
+    pinned = !still() && window.innerHeight >= 620 && window.innerWidth >= 320;
+    process.classList.toggle("is-pinned", pinned);
+    if (!pinned) {
+      steps.forEach(function (li) { li.classList.remove("is-past"); li.classList.add("is-active"); });
+      active = -1;
+    }
+    if (still()) studioShot.style.removeProperty("--open");
+    updateScenes();
+  }
+  var lastOpen = "";
+  function updateScenes() {
+    if (still()) { lastOpen = ""; return; }
+    // Читаем геометрию обеих сцен до изменения классов и стилей.
+    var h = window.innerHeight;
+    var box = pinned && process.getBoundingClientRect();
+    var open = clamp((h - studioShot.getBoundingClientRect().top) / (h * 0.75), 0, 1).toFixed(3);
+    if (box) {
+      var p = clamp(-box.top / Math.max(1, box.height - h), 0, 0.999);
+      setStep(Math.floor(p * steps.length));
+    }
+    if (lastOpen !== open) studioShot.style.setProperty("--open", lastOpen = open);
+  }
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      updateScenes();
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", configureProcess);
+  Site.onMotion(configureProcess);
+  configureProcess();
+
+  // ── Частые вопросы ──────────────────────────────────────
+
+  var faq = $(".faq");
+  var faqHead = add(faq, "div", "faq__head");
+  add(faqHead, "h2", "", data.faq.title);
+  add(faqHead, "p", "", data.faq.text);
+  var ask = add(faqHead, "button", "faq__ask", data.faq.button);
+  ask.type = "button";
+  ask.setAttribute("data-contact", "");
+  ask.addEventListener("pointerenter", function (event) {
+    ask.style.setProperty("--ask-x", event.offsetX + "px");
+    ask.style.setProperty("--ask-y", event.offsetY + "px");
+  });
+  var faqList = add(faq, "div", "faq__list");
+  data.faq.list.forEach(function (item) {
+    var details = add(faqList, "details", "question");
+    var summary = add(details, "summary", "");
+    add(summary, "span", "question__text", item.q);
+    icon(summary, "question__mark", ["M5 12h14", "M12 5v14"]);
+    add(details, "p", "question__answer", fill(item.a));
+  });
+
+  // ── Финал: снимок во всю ширину, призыв и контакты ─────
+
+  var final = $(".final");
+  var finalShot = add(final, "div", "final__shot");
+  picture(finalShot, data.final.photo, "");
+  add(finalShot, "i", "final__gleam").setAttribute("aria-hidden", "true");
+  var finalCopy = add(final, "div", "final__copy");
+  add(finalCopy, "h2", "", data.final.title);
+  add(finalCopy, "p", "final__text", data.final.text);
+  var actions = add(finalCopy, "div", "final__actions");
+  var calc = add(actions, "button", "origin-button", settings.messages.quoteButton);
+  calc.type = "button";
+  calc.setAttribute("data-quote", "");
+  var write = add(actions, "button", "origin-button final__telegram", data.final.telegram);
+  write.type = "button";
+  write.setAttribute("data-contact", "");
+  var contacts = add(final, "dl", "final__contacts");
+  [[data.final.address, settings.studio.city + ", " + settings.studio.address], [data.final.hours, settings.studio.hours], [data.final.phone, settings.studio.phone]].forEach(function (pair, index) {
+    var row = add(contacts, "div", "");
+    add(row, "dt", "", pair[0] + ":");
+    var value = add(row, "dd", "");
+    if (index < 2) {
+      if (index === 0) value.append($(".hero__pin").cloneNode(true));
+      value.append(pair[1]);
+      return;
+    }
+    var phone = add(value, "button", "final__phone", pair[1]);
+    phone.type = "button";
+    phone.setAttribute("data-contact", "");
+  });
+
+  // ── Появление ───────────────────────────────────────────
+
+  /* Группа ждёт ниже экрана (is-due) и появляется один раз, когда до неё долистали. parts — [селектор или
+     элементы, приём, задержка, шаг между соседями]. Скрытое состояние ставит только этот код и только с включённым
+     движением. Мимо чего пролистали, куда пришли по ссылке или с клавиатуры, видно сразу, без анимации. */
+  var groups = [];
+  /* Приёмы: [длительность, кадры]. Одна кривая на всех — --out из style.css. Играет element.animate:
+     с CSS-анимациями прокрутка на слабом телефоне дёргалась. Каждое движение стоит времени на кадр,
+     поэтому у строки их два, а не по одному на каждое слово.
+     Обрезка clip-path не пропускает нажатия, поэтому строки и кнопки проявляются без неё. */
+  var FRAMES = {
+    fade: [700, { opacity: [0, 1] }],
+    wipe: [700, { clipPath: ["inset(-0.2em 100% -0.2em 0)", "inset(-0.2em -0.2em -0.2em 0)"] }],
+    down: [800, { clipPath: ["inset(0 0 100% 0)", "inset(0 0 -0.2em 0)"] }],
+    rise: [600, { opacity: [0, 1], transform: ["translateY(18px)", "none"] }],
+    line: [800, { clipPath: ["inset(100% -0.1em -0.2em -0.1em)", "inset(0 -0.1em -0.2em -0.1em)"], transform: ["translateY(0.15em)", "none"] }],
+    stroke: [800, { transform: ["scaleX(0)", "none"], opacity: [1, 1, 0] }],
+    light: [800, { transform: ["translateY(-100%)", "none"], opacity: [1, 1, 0] }],
+  };
+  function move(el, name, wait, pseudo) {
+    var timing = { duration: FRAMES[name][0], delay: wait, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: pseudo ? "both" : "backwards" };
+    if (pseudo) timing.pseudoElement = pseudo;
+    var animation = el.animate(FRAMES[name][1], timing);
+    animation.id = "in-" + name;
+    return animation;
+  }
+  // Приём блока из движений: у строки услуги идёт линия, по краю кадра — полоса света
+  function show(el, kind, wait) {
+    if (kind === "row") return [move(el, "stroke", wait, "::before"), move(el.firstElementChild, "fade", wait + 120)];
+    var main = [move(el, kind, wait)];
+    if (kind === "down" && el.classList.contains("slot")) main.push(move(el, "light", wait, "::after"));
+    return main;
+  }
+
+  function group(watch, parts, options) {
+    if (!watch) return;
+    var list = [];
+    parts.forEach(function (part) {
+      var els = typeof part[0] === "string" ? Array.from(watch.querySelectorAll(part[0])) : [].concat(part[0]);
+      els.forEach(function (el, index) {
+        if (part[1] === "lines" && !el.textContent.trim()) return; // пустая строка раздвинула бы вёрстку
+        list.push({ el: el, kind: part[1], wait: (part[2] || 0) + index * (part[3] || 0) });
+      });
+    });
+    groups.push(Object.assign({ watch: watch, screen: watch.closest("[data-screen]"), parts: list, state: "", time: 0 }, options));
+  }
+  function each(selector, parts) {
+    document.querySelectorAll(selector).forEach(function (el) { group(el, typeof parts === "string" ? [[el, parts]] : parts); });
+  }
+
+  function collect() {
+    // Доверие: цифры набегают, подписи проявляются вслед
+    group(trustList, [[".trust__value", "count"], [".trust__label", "fade", 150, 110]], { deep: true, time: 1700, play: startCount, stop: stopCount });
+
+    // Услуги: линия прочерчивает строку, за ней проявляются название и цена
+    group($(".tool__head"), [["h2", "wipe"], ["p", "wipe", 90], [".classes", "fade", 180]]);
+    group($(".tool__packages"), [["h3", "wipe"], [".package", "fade", 60, 90]]);
+    each(".services .service", "row");
+    group($(".request"), [["h3", "wipe"]]);
+
+    // До и после: строки заголовка из-под маски
+    group($(".compare__head"), [["h2", "lines"], ["p", "lines", 160]]);
+    group($(".compare__scene"), [[".compare__label", "fade", 100, 120]]);
+
+    // Студия: штора света сверху вниз
+    group(studioHead, [["h2", "down"], ["p", "down", 120]]);
+    each(".master", [[".slot", "down"], [".master__about", "fade", 160]]);
+
+    // Отзывы: звёзды загораются, снимки проявляются, крупный отзыв — построчно
+    group(reviewsHead, [["h2", "fade"], [".score__value", "fade", 80], [".stars svg", "fade", 160, 80], [".source", "fade", 480]]);
+    group($(".review--main .slot"), [[$(".review--main .slot"), "fade"]]);
+    group(quote, [[quote, "lines"]], { deep: true });
+    each(".reviews__more .review", "fade");
+
+    // Ход работы: разметка прочерчивается вниз, за ней шаг
+    group($(".process__title"), [[$(".process__title"), "down"]]);
+    each(".step__body", "down");
+
+    // Расчёт: лампы загораются по одной, следом варианты
+    group($(".quiz__intro"), [["h2", "fade"], ["p", "fade", 100]]);
+    group($(".quiz__panel"), [[".quiz-lamps i", "fade", 0, 110], [".quiz-progress", "fade", 200], [".quiz-step--car .quiz-question", "fade", 120], [".quiz-car", "fade", 220, 90]]);
+
+    // Вопросы: короткая ступенька
+    group(faqHead, [["h2", "rise"], ["p", "rise", 60], [".faq__ask", "rise", 120]]);
+    each(".question", "rise");
+
+    // Финал: блик по снимку, заголовок из-под маски, контакты по очереди
+    group(finalShot, [], { deep: true, time: 2100, play: function () { final.classList.add("is-lit"); }, stop: function () { final.classList.remove("is-lit"); } });
+    group(finalCopy, [["h2", "lines"], [".final__text", "fade", 200], [".final__actions", "fade", 300]]);
+    group(contacts, [["div", "fade", 0, 90]]);
+  }
+
+  function start(item, wait) {
+    item.state = "in";
+    offscreen.observe(item.watch);
+    var last = item.time;
+    item.parts.forEach(function (part) {
+      var at = wait + part.wait;
+      part.el.classList.remove("is-due");
+      if (part.kind === "lines") {
+        part.text = part.el.textContent;
+        at = splitLines(part.el, at, move);
+      } else if (part.kind !== "count") {
+        part.el.classList.add("is-in", "is-in--" + part.kind);
+        part.moves = show(part.el, part.kind, at);
+      }
+      last = Math.max(last, at + 1000);
+    });
+    if (item.play) item.play();
+    item.timer = setTimeout(function () { finish(item); }, last);
+  }
+  // Обычный вид без следов анимации: конечный кадр с ним совпадает
+  function finish(item) {
+    var played = item.state === "in";
+    if (played) offscreen.unobserve(item.watch);
+    item.state = "";
+    clearTimeout(item.timer);
+    Object.keys(sights).forEach(function (key) { sights[key].unobserve(item.watch); });
+    item.parts.forEach(function (part) {
+      part.el.classList.remove("is-due", "is-in", "is-in--" + part.kind);
+      (part.moves || []).forEach(function (animation) { animation.cancel(); });
+      part.moves = null;
+      if (part.text) {
+        part.el.textContent = part.text;
+        highlight(part.el, part.el.dataset.accent);
+      }
+      part.text = "";
+    });
+    if (played && item.stop) item.stop();
+  }
+
+  var calmUntil = 0; // до этого момента показываем сразу: переход по ссылке, обновление страницы; Infinity — до первого жеста
+  function meet(item, box, order) {
+    if (item.state !== "due") return;
+    if (box.bottom <= 0 || performance.now() < calmUntil) return finish(item);
+    var name = item.screen.dataset.screen;
+    order[name] = (order[name] || 0) + 1;
+    start(item, Math.min(order[name] - 1, 6) * 70); // соседи, показавшиеся вместе, идут ступенькой
+  }
+  // Верхнее поле огромное: пролистанное мимо тоже считается встреченным
+  function sight(margin) {
+    return new IntersectionObserver(function (entries) {
+      var order = {};
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        groups.forEach(function (item) { if (item.watch === entry.target) meet(item, entry.boundingClientRect, order); });
+      });
+    }, { rootMargin: "1000000px 0px " + margin + " 0px" });
+  }
+  var sights = { near: sight("-8%"), deep: sight("-28%") };
+  // Однократные появления уже за краем экрана не требуют промежуточных кадров.
+  var offscreen = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) return;
+      groups.forEach(function (item) {
+        if (item.watch === entry.target && item.state === "in") finish(item);
+      });
+    });
+  });
+
+  // Прокрутка остановилась: всё, что хоть краем на экране, появляется
+  function settle() {
+    var order = {};
+    groups.filter(function (item) { return item.state === "due"; }).map(function (item) {
+      return { item: item, box: item.watch.getBoundingClientRect() };
+    }).forEach(function (pair) { if (pair.box.top < window.innerHeight) meet(pair.item, pair.box, order); });
+  }
+  var settleTimer = 0;
+  function settleSoon() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 140);
+  }
+
+  function calm(ms) { calmUntil = performance.now() + ms; }
+  function finishAll() { groups.forEach(function (item) { if (item.state) finish(item); }); }
+
+  var moving = false;
+  function arm(first) {
+    if (still() !== moving) return; // ничего не поменялось
+    moving = !still();
+    finishAll();
+    if (!moving) return;
+    // Что уже на экране, не прячем
+    var due = groups.filter(function (item) { return first || item.watch.getBoundingClientRect().top >= window.innerHeight; });
+    due.forEach(function (item) {
+      item.state = "due";
+      item.parts.forEach(function (part) { part.el.classList.add("is-due"); });
+      sights[item.deep ? "deep" : "near"].observe(item.watch);
+    });
+  }
+
+  // Квиз собирается следом, в quiz.js
+  document.addEventListener("DOMContentLoaded", function () {
+    [[".compare__head h2", "светом"], [".quiz__intro h2", "за минуту"], [".final__copy h2", "заблестит"]].forEach(function (entry) {
+      var heading = $(entry[0]);
+      if (!heading) return;
+      heading.dataset.accent = entry[1];
+      highlight(heading, entry[1]);
+    });
+    collect();
+    var navigation = performance.getEntriesByType("navigation")[0];
+    if (location.hash || (navigation && navigation.type !== "navigate")) {
+      calmUntil = Infinity;
+      window.addEventListener("load", function () {
+        // Пришли по ссылке или после обновления: браузер ещё может досдвинуть страницу, когда догрузятся шрифты
+        // и снимки. Пока посетитель сам ничего не сделал, всё, что оказалось на экране, показываем сразу
+        document.fonts.ready.then(settleSoon);
+      });
+    }
+    arm(true);
+    Site.onMotion(function () { requestAnimationFrame(function () { arm(false); }); });
+    window.addEventListener("scroll", settleSoon, { passive: true });
+    window.addEventListener("resize", settleSoon);
+    window.addEventListener("beforeprint", finishAll);
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (type) {
+      window.addEventListener(type, function () { calmUntil = 0; }, { passive: true });
+    });
+    document.addEventListener("click", function (event) {
+      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) calm(500);
+    });
+    window.addEventListener("hashchange", function () { calm(300); settle(); });
+    // С клавиатуры пришли к тому, что ещё не показано
+    document.addEventListener("focusin", function (event) {
+      groups.forEach(function (item) {
+        if (item.state && item.parts.some(function (part) { return part.el.contains(event.target); }) &&
+          (item.state === "due" || event.target.matches(":focus-visible"))) finish(item);
+      });
+    });
+  });
+})();
