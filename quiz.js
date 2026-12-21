@@ -493,12 +493,11 @@
       }
       var parts = [];
       var lines = [];
-      var restoreTerm = find(settings.services, "restore").duration;
-      if (set.packageId) {
+            if (set.packageId) {
         var item = find(settings.packages, set.packageId);
         parts.push("«" + item.name + "»");
         lines.push([settings.messages.quote.packageTitle + " «" + item.name + "»",
-          item.contents + (item.includes.includes("restore") ? ". " + restoreTerm.charAt(0).toUpperCase() + restoreTerm.slice(1) : ""),
+          "",
           Site.fromPrice(item.prices[classId])]);
       }
       (set.packageId ? set.extras : set.counted).forEach(function (serviceId) {
@@ -509,7 +508,7 @@
       set.absorbed.forEach(function (serviceId) {
         lines.push([find(settings.services, serviceId).name, "", words.absorbed[set.counted.includes("ceramic") ? "ceramic" : "restore"]]);
       });
-      forLine.textContent = forClass + " " + parts.join(" + ");
+      forLine.textContent = forClass;
       price.hidden = false;
       price.textContent = Site.fromPrice(set.total);
       rows.replaceChildren.apply(rows, lines.map(function (line) {
