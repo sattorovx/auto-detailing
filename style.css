@@ -429,7 +429,6 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 .frame .shot__sharp { visibility: hidden; }
 .hero.has-video .frame .shot__sharp {
   visibility: visible; opacity: var(--sharp-o, 0);
-  transform-origin: 0 0; transform: translateY(var(--sharp-ty, 0%)) scaleY(var(--sharp-sy, 1));
 }
 /* Кадр стоит неподвижно и без маски: слева его продолжает нарисованная стена, по краям — цвет сцены */
 .frame.is-reel { -webkit-mask-image: none; mask-image: none; }

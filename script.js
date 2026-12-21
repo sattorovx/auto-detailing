@@ -224,9 +224,6 @@
      прокрутку идёт по самой машине: до неё и после неё смотреть не на что. */
   var PHOTO_PATH = [[0.05, -10], [0.92, 110]];
   var REEL_PATH = [[0, -12], [0.1, 15], [0.84, 84], [0.95, 110]];
-  // Сжатие кадра по высоте (в тысячных) и сдвиг вверх (в пикселях кадра 720) за время ролика
-  var REEL_DRIFT = [[0, 15.7], [0.25, 12.9], [0.375, 10.2], [0.5, 8], [0.625, 5.5], [0.75, 2.9], [0.875, 1.1], [1, 0]];
-  var REEL_SHIFT = [[0, -5], [0.25, -4.4], [0.375, -3.25], [0.5, -2.3], [0.625, -1.45], [0.75, -0.73], [0.875, -0.28], [1, 0]];
 
   /* Линия в самом ролике движется неравномерно, поэтому её место задаёт прокрутка,
      а из video.line находится момент, когда линия в кадре стоит там же. */
@@ -258,11 +255,6 @@
     else {
       // Полоса воды уже ушла за машину: чёткий кадр проявляется поверх последних кадров ролика
       heroMedia.style.setProperty("--sharp-o", clamp((wipe - 92) / 16, 0, 1));
-      // Камера в ролике чуть сжимает кадр по высоте к концу: чёткий кадр повторяет это движение
-      var t = view.points ? filmTime(view.points, p) : 1;
-      var drift = along(REEL_DRIFT, t);
-      heroMedia.style.setProperty("--sharp-sy", 1 + drift / 1000);
-      heroMedia.style.setProperty("--sharp-ty", along(REEL_SHIFT, t) / 7.2 + "%");
     }
     return wipe;
   }
@@ -458,7 +450,6 @@
     var pair = heroShot.pair;
     var fits = reelAllowed && pair && view.reel === pair.id && Look.get("photos") && Look.get("heroPhoto") === pair.id;
     var points = fits && pair.video.line.map(function (x, i, line) { return [i / (line.length - 1), x]; });
-    view.points = points || null;
     scene.setVideo(fits ? {
       // Телефону хватает кадра 960: файл легче вдвое
       src: "media/" + pair.id + (isSmall() ? "-960" : "") + ".mp4",
