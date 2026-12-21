@@ -547,7 +547,7 @@
   toggle.addEventListener("click", function () { setMenu(!panel.classList.contains("is-open")); });
   document.addEventListener("click", function (event) {
     // Окно, открытое из меню, вернёт фокус на свою кнопку: меню под ним не закрываем
-    if (event.target === toggle || event.target.closest("dialog")) return;
+    if (toggle.contains(event.target) || event.target.closest("dialog")) return;
     if (!panel.contains(event.target) || event.target.closest("a")) setMenu(false);
   });
   document.addEventListener("keydown", function (event) {
