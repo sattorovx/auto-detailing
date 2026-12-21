@@ -394,8 +394,11 @@
     add(faqText, "strong", "faq__mark", faqMark);
     faqText.append(data.faq.text.slice(cut + faqMark.length));
   }
-  var ask = add(faqHead, "button", "faq__ask", data.faq.button);
+  var ask = add(faqHead, "button", "faq__ask");
   ask.type = "button";
+  // Ссылка в Telegram: синий круг с самолётиком и текст рядом
+  ask.innerHTML = '<span class="faq__tg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.1 10.5C7.8 8 14 5.4 20.4 3c1.4-.5 2.2.1 2 1.6-.6 4.3-1.7 10.2-2.6 15-.3 1.5-1.1 1.9-2.4 1.1l-6.6-4.5c-1.1-.8-.9-1.4-.1-2.2l6.9-6.5c.5-.5.1-.9-.5-.5L8 13c-.9.6-1.7.7-2.8.4l-3.1-1c-1.5-.5-1.5-1.2 0-1.9Z"/></svg></span>';
+  add(ask, "span", "faq__ask-text", data.faq.button);
   ask.setAttribute("data-contact", "");
   ask.addEventListener("pointerenter", function (event) {
     ask.style.setProperty("--ask-x", event.offsetX + "px");

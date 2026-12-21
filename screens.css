@@ -585,3 +585,12 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .faq { background: linear-gradient(var(--panel) calc(100% - 160px), var(--scene-deep)); }
 }
 .faq__mark { color: var(--accent-ink); font-weight: inherit; }
+
+/* «Написать в Telegram» в частых вопросах: иконка и текст, без рамки */
+.faq__ask { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-radius: 0; color: #2AABEE; font-weight: 500; }
+.faq__ask::before { display: none; }
+.faq__ask:is(:hover, :active, :focus-visible) { color: #5BC0F2; }
+.faq__tg { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #2AABEE; }
+.faq__tg svg { width: 18px; height: 18px; fill: #fff; translate: -1px 1px; }
+.faq__ask-text { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .2s; }
+.faq__ask:hover .faq__ask-text { text-decoration-color: currentColor; }
