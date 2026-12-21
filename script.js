@@ -253,8 +253,8 @@
     if (text !== view.ready) $(".ready__value").textContent = view.ready = text;
     if (!view.video) heroMedia.style.setProperty("--wipe", wipe + "%");
     else {
-      // Полоса воды уже ушла за машину: чёткий кадр проявляется поверх последних кадров ролика
-      heroMedia.style.setProperty("--sharp-o", clamp((wipe - 92) / 16, 0, 1));
+      // Последние капли ушли с машины (линия ≈ 81% кадра): чёткий кадр проявляется и к концу ролика стоит целиком
+      heroMedia.style.setProperty("--sharp-o", clamp((wipe - 81) / 6, 0, 1));
     }
     return wipe;
   }
