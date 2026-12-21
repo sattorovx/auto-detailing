@@ -451,7 +451,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   }
   /* Срезанные углы: обводка идёт и по скосу. Линия лежит внутри кнопки той же толщины и цвета, что рамка */
   :root[data-button-style="cut"] .origin-button:is([data-quote],.total .origin-button,.hero__contact,.final__telegram)::after {
-    --bw: 1px; --line: calc(var(--bw) * 1.6);
+    --bw: 1px; --line: var(--bw);
     /* ::after стоит от внутреннего края рамки, поэтому выносим его на толщину рамки */
     content: ""; position: absolute; inset: calc(var(--bw) * -1); z-index: 1; pointer-events: none;
     background: linear-gradient(45deg,transparent calc(50% - var(--line)),var(--ob-border) calc(50% - var(--line)) 50%,transparent 50%) right top / var(--cut) var(--cut) no-repeat,
@@ -562,6 +562,12 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   }
 }
 @media (max-width: 899px) {
-  .final__shot { height: min(60vw, 400px); }
-  .final__shot img { object-fit: contain; object-position: center bottom; }
+  /* Снимок целиком и вплотную к верху секции, без полосы над ним */
+  .final__shot { height: auto; aspect-ratio: 1920 / 1072; max-height: none; }
+  .final__shot img { object-fit: cover; object-position: center; }
+}
+
+/* На компьютере у мастеров есть фото работы, силуэт не нужен */
+@media (min-width: 900px) {
+  .master__avatar { display: none; }
 }

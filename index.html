@@ -10,6 +10,22 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="shared/fonts/geologica.css">
+<script>
+  /* При обновлении страница всегда открывается с самого начала, а не с того места, где была */
+  (function () {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (!nav || nav.type === "navigate") return;
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    function top() { window.scrollTo(0, 0); }
+    top();
+    window.addEventListener("load", function () {
+      if (window.ScrollTrigger && ScrollTrigger.clearScrollMemory) ScrollTrigger.clearScrollMemory("manual");
+      top();
+      requestAnimationFrame(top);
+    });
+  })();
+</script>
 <script src="settings.js"></script>
 <script src="look.js"></script>
 <script src="photos.js"></script>
