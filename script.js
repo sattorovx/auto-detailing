@@ -426,7 +426,10 @@
       view.reel = files.wall ? files.id : "";
       if (view.reel) photo(heroMedia, "shot__wall", files.wall);
       // Поверх ролика за полосой воды проявляется чёткий последний кадр: машина в нём стоит так же
-      if (view.reel) photo(heroMedia, "shot__sharp", files.clean);
+      if (view.reel) {
+        var sharp = photo(heroMedia, "shot__sharp", "media/" + files.id + "-sharp" + (isSmall() ? "-960" : "") + ".webp");
+        sharp.onerror = function () { sharp.remove(); };
+      }
     },
     draw: function () {
       view.reel = "";
