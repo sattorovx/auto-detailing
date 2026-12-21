@@ -605,3 +605,8 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 /* «До и после»: без тёмной полосы-рельса сверху, чтобы секция стыковалась с блоком цен без границы */
 .compare__rail { display: none; }
 .beam__lamp { top: 6px; border-top: 0; }
+/* Верх снимка плавно выходит из цвета блока цен */
+@media (min-width: 900px) {
+  .compare__scene::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(var(--panel), color-mix(in srgb, var(--panel) 0%, transparent)); }
+  .compare__scene .beam { z-index: 2; }
+}
