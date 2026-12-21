@@ -599,3 +599,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .final__shot { background: var(--panel); }
   .final__shot img { -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
 }
+/* На компьютере верх снимка BMW тоже растворяется, чтобы не было ступеньки под вопросами */
+@media (min-width: 900px) {
+  .final__shot img { -webkit-mask-image: linear-gradient(transparent, #000 160px); mask-image: linear-gradient(transparent, #000 160px); }
+}
