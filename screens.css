@@ -584,3 +584,4 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 @media (min-width: 900px) {
   .faq { background: linear-gradient(var(--panel) calc(100% - 160px), var(--scene-deep)); }
 }
+.faq__mark { color: var(--accent-ink); font-weight: inherit; }

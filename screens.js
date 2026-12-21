@@ -386,7 +386,14 @@
   var faq = $(".faq");
   var faqHead = add(faq, "div", "faq__head");
   add(faqHead, "h2", "", data.faq.title);
-  add(faqHead, "p", "", data.faq.text);
+  var faqText = add(faqHead, "p", "", data.faq.text);
+  var faqMark = data.faq.highlight;
+  if (faqMark && data.faq.text.indexOf(faqMark) >= 0) {
+    var cut = data.faq.text.indexOf(faqMark);
+    faqText.textContent = data.faq.text.slice(0, cut);
+    add(faqText, "strong", "faq__mark", faqMark);
+    faqText.append(data.faq.text.slice(cut + faqMark.length));
+  }
   var ask = add(faqHead, "button", "faq__ask", data.faq.button);
   ask.type = "button";
   ask.setAttribute("data-contact", "");
