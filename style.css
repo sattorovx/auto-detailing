@@ -425,13 +425,11 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 }
 /* Ролик виден целиком и один: кадры под ним (первый и последний из него же) прячутся сразу */
 .hero.has-video .shot__pair { transition: none !important; }
-/* Чёткий кадр поверх ролика: идёт за полосой воды и не закрывает её брызги */
+/* Чёткий кадр поверх ролика: мойка идёт роликом целиком, а в самом конце машина плавно становится чёткой */
 .frame .shot__sharp { visibility: hidden; }
 .hero.has-video .frame .shot__sharp {
-  visibility: visible;
+  visibility: visible; opacity: var(--sharp-o, 0);
   transform-origin: 0 0; transform: translateY(var(--sharp-ty, 0%)) scaleY(var(--sharp-sy, 1));
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--reel-wipe, -20%) - 10%), transparent calc(var(--reel-wipe, -20%) - 4%));
-  mask-image: linear-gradient(90deg, #000 calc(var(--reel-wipe, -20%) - 10%), transparent calc(var(--reel-wipe, -20%) - 4%));
 }
 /* Кадр стоит неподвижно и без маски: слева его продолжает нарисованная стена, по краям — цвет сцены */
 .frame.is-reel { -webkit-mask-image: none; mask-image: none; }

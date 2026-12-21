@@ -256,7 +256,8 @@
     if (text !== view.ready) $(".ready__value").textContent = view.ready = text;
     if (!view.video) heroMedia.style.setProperty("--wipe", wipe + "%");
     else {
-      heroMedia.style.setProperty("--reel-wipe", wipe + "%");
+      // Полоса воды уже ушла за машину: чёткий кадр проявляется поверх последних кадров ролика
+      heroMedia.style.setProperty("--sharp-o", clamp((wipe - 92) / 16, 0, 1));
       // Камера в ролике чуть сжимает кадр по высоте к концу: чёткий кадр повторяет это движение
       var t = view.points ? filmTime(view.points, p) : 1;
       var drift = along(REEL_DRIFT, t);
