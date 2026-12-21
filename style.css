@@ -608,5 +608,5 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 /* Верх снимка плавно выходит из цвета блока цен */
 @media (min-width: 900px) {
   .compare__scene { background: var(--panel); }
-  .compare__side { -webkit-mask-image: linear-gradient(transparent, #000 120px); mask-image: linear-gradient(transparent, #000 120px); }
+  :is(.compare__side, .compare__shade) { -webkit-mask-image: linear-gradient(transparent, #000 140px); mask-image: linear-gradient(transparent, #000 140px); }
 }
