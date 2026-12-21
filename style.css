@@ -601,3 +601,7 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 .bar .origin-button { --ob-fill: var(--scene-text); --ob-fill-text: var(--scene); --ob-ring: var(--scene-text); --ob-radius: 999px; }
 .bar :focus-visible { outline-color: var(--accent); }
 [data-theme="yellow"] .bar { --accent: var(--brand); --accent-ink: var(--brand); --accent-text: var(--brand-text, #1F2428); }
+
+/* «До и после»: без тёмной полосы-рельса сверху, чтобы секция стыковалась с блоком цен без границы */
+.compare__rail { display: none; }
+.beam__lamp { top: 6px; border-top: 0; }
