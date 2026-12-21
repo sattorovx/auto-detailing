@@ -605,14 +605,3 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 /* «До и после»: без тёмной полосы-рельса сверху, чтобы секция стыковалась с блоком цен без границы */
 .compare__rail { display: none; }
 .beam__lamp { top: 6px; border-top: 0; }
-/* Верх снимка плавно выходит из цвета блока цен */
-@media (min-width: 900px) {
-  .compare__scene { background: var(--panel); }
-  :is(.compare__side, .compare__shade) { -webkit-mask-image: linear-gradient(transparent, #000 140px); mask-image: linear-gradient(transparent, #000 140px); }
-}
-/* На телефоне: блок цен плавно переходит в «До и после», верх снимка мягко растворяется */
-@media (max-width: 899px) {
-  .compare { background: linear-gradient(var(--panel), var(--bg) 160px); }
-  .compare__scene { background: var(--bg); }
-  :is(.compare__side, .compare__shade) { -webkit-mask-image: linear-gradient(transparent, #000 48px); mask-image: linear-gradient(transparent, #000 48px); }
-}

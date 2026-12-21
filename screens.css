@@ -579,11 +579,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .master__photo { --ratio: 1 / 1; }
   .masters .master { grid-template-columns: minmax(170px, 0.36fr) minmax(0, 1fr); }
 }
-
-/* На компьютере низ блока вопросов плавно темнеет к последнему блоку */
-@media (min-width: 900px) {
-  .faq { background: linear-gradient(var(--panel) calc(100% - 160px), var(--scene-deep)); }
-}
 .faq__mark { color: var(--accent-ink); font-weight: inherit; }
 
 /* «Написать в Telegram» в частых вопросах: иконка и текст, без рамки */
@@ -594,12 +589,3 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .faq__tg svg { width: 18px; height: 18px; fill: #fff; translate: -1px 1px; }
 .faq__ask-text { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .2s; }
 .faq__ask:hover .faq__ask-text { text-decoration-color: currentColor; }
-/* На телефоне верх снимка BMW мягко выходит из блока вопросов */
-@media (max-width: 899px) {
-  .final__shot { background: var(--panel); }
-  .final__shot img { -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
-}
-/* На компьютере верх снимка BMW тоже растворяется, чтобы не было ступеньки под вопросами */
-@media (min-width: 900px) {
-  .final__shot img { -webkit-mask-image: linear-gradient(transparent, #000 160px); mask-image: linear-gradient(transparent, #000 160px); }
-}
