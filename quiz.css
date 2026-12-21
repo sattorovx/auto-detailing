@@ -258,3 +258,5 @@
 
 /* Низ секции плавно переходит в цвет блока с вопросами, без резкой границы */
 .quiz { background: linear-gradient(var(--scene-deep), var(--bg) 160px, var(--bg) calc(100% - 180px), var(--panel)); }
+/* Заголовок слева прилипает ниже закреплённой шапки, а не под ней */
+.quiz__intro { top: calc(var(--bar-h, 88px) + 24px * var(--s)); }
