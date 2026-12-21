@@ -64,7 +64,7 @@
           shown = wanted;
         }
         finish(files ? Photos.pair(wanted) : null);
-        if (files) whenLoaded(function () { if (mine === turn) sharpen(options.images(), files); });
+        if (files && !files.wall) whenLoaded(function () { if (mine === turn) sharpen(options.images(), files); });
       });
     }
     return screen;
@@ -183,7 +183,9 @@
     var share = view.car ? (view.car[1] - view.car[0]) / 100 : 0.83;
     if (view.reel) {
       // Ролик закрывает экран по ширине и стоит неподвижно: размер машины в нём не меняется
-      view.frameFar = view.frameNear = (phone ? width * 0.96 / share : Math.max(width, Math.min(height * 16 / 9, width * 1.1))) * size;
+      var compact = phone && width > height && height <= 560;
+      var available = compact ? Math.min(width * 0.96 / share, Math.max(240, zone * 4)) : width * 0.96 / share;
+      view.frameFar = view.frameNear = (phone ? available : Math.max(width, Math.min(height * 16 / 9, width * 1.1))) * size;
       // Целые пиксели: браузер не размывает кадр дробным сдвигом
       view.frameFar = view.frameNear = Math.ceil(view.frameNear / 16) * 16;
     } else {
@@ -457,6 +459,11 @@
   function allowReel() {
     var network = navigator.connection || {};
     if (network.saveData || /2g|3g/.test(network.effectiveType || "")) return;
+    if (isSmall()) {
+      reelAllowed = true;
+      syncVideo();
+      return;
+    }
     var images = Array.from(document.images).filter(function (image) { return image.src && !image.complete && image.loading !== "lazy"; });
     Promise.all(images.map(function (image) {
       return new Promise(function (done) { image.addEventListener("load", done); image.addEventListener("error", done); });
@@ -487,7 +494,24 @@
   });
   measure();
   heroShot.update();
-  whenLoaded(function () { setTimeout(allowReel, 300); });
+  whenLoaded(function () { setTimeout(allowReel, isSmall() ? 0 : 300); });
+
+  // В режиме уменьшения движения запуск анимаций остаётся выбором посетителя.
+  var motionButton = add($(".hero__side"), "button", "motion-enable", "Включить анимации");
+  motionButton.type = "button";
+  var mobileScreen = matchMedia("(max-width: 899px)");
+  function updateMotionControl() {
+    motionButton.hidden = !mobileScreen.matches || !Site.reducedMotion() || !Look.get("motion");
+  }
+  motionButton.addEventListener("click", function () {
+    motionButton.hidden = true;
+    Site.previewMotion(true);
+    measure();
+    syncVideo();
+  });
+  mobileScreen.addEventListener("change", updateMotionControl);
+  Site.onMotion(updateMotionControl);
+  updateMotionControl();
   var sceneSize = new ResizeObserver(measure);
   [stage, copy, titleBox, $(".hero__side")].forEach(function (el) { sceneSize.observe(el); });
 
@@ -645,8 +669,8 @@
     if (!toolShot.pair) return;
     var box = { width: toolBox.clientWidth, height: toolBox.clientHeight };
     var shown = work.classList.contains("is-shown");
-    var free = box.width * (shown && isSmall() ? 0.6 : 1);
-    var width = Math.min(free * 0.96 / carShare(toolShot.pair), isSmall() ? box.height * 2.6 : Infinity) * Look.get("servicesSize") / 100;
+    var free = box.width * (shown && isSmall() ? 0.68 : 1);
+    var width = Math.min(free * (isSmall() ? 0.98 : 0.96) / carShare(toolShot.pair), isSmall() ? box.height * 2.6 : Infinity) * Look.get("servicesSize") / 100;
     var focus = toolShot.pair.focus[isSmall() ? "phone" : "desktop"];
     var middle = box.height * (shown && !isSmall() ? 0.34 : 0.5);
     var at = Photos.place(width, focus, free / 2, middle, box);

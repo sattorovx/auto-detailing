@@ -233,17 +233,22 @@
   }
 
   function splitLines(el, wait, move) {
-    var words = el.textContent.split(" ");
-    el.textContent = "";
-    var spans = words.map(function (word, index) {
-      return add(el, "span", "", word + (index < words.length - 1 ? " " : ""));
-    });
-    var lines = [];
-    spans.forEach(function (span) {
-      var line = lines[lines.length - 1];
-      if (!line || Math.abs(line.top - span.offsetTop) > 4) lines.push(line = { top: span.offsetTop, words: [] });
-      line.words.push(span.textContent);
-    });
+    // Read line breaks from the existing text before modifying the DOM.
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    var range = document.createRange();
+    var lines = [], node, line;
+    while ((node = walker.nextNode())) {
+      var words = /\S+\s*|\s+/g, match;
+      while ((match = words.exec(node.data))) {
+        range.setStart(node, match.index);
+        range.setEnd(node, words.lastIndex);
+        var rect = range.getClientRects()[0];
+        if (!line || (rect && Math.abs(line.top - rect.top) > 4)) {
+          lines.push(line = { top: rect ? rect.top : 0, words: [] });
+        }
+        line.words.push(match[0]);
+      }
+    }
     el.textContent = "";
     lines.forEach(function (line, index) {
       var mask = add(el, "span", "line");
@@ -294,52 +299,65 @@
     add(reply, "time", "bubble__time", chat.studioTime);
   }
 
+  var bodies = steps.map(function (step) { return step.querySelector(".step__body"); });
   var active = -1;
   function setStep(index) {
     if (index === active) return;
+    // Animate the difference between two layouts, without resizing the grid on every frame.
+    var oldY = active >= 0 && isSmall() && bodies.map(function (body) { return body.getBoundingClientRect().top; });
     active = index;
     steps.forEach(function (li, i) {
       li.classList.toggle("is-active", i === index);
       li.classList.toggle("is-past", i < index);
+    });
+    if (!oldY) return;
+    bodies.forEach(function (body) { if (body.slide) body.slide.cancel(); });
+    var delta = bodies.map(function (body, i) { return oldY[i] - body.getBoundingClientRect().top; });
+    bodies.forEach(function (body, i) {
+      if (Math.abs(delta[i]) < 0.5) return;
+      body.slide = body.animate({ transform: ["translateY(" + delta[i] + "px)", "none"] },
+        { duration: 450, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
     });
   }
   // Закрепляем, только когда сцена целиком помещается в окно и движение не выключено
   var pinned = false;
   process.style.setProperty("--steps", steps.length);
   function configureProcess() {
-    pinned = !still() && window.innerHeight >= 620 && window.innerWidth >= 320;
+    pinned = !still() && window.innerHeight >= (isSmall() ? 740 : 620) && window.innerWidth >= 320;
     process.classList.toggle("is-pinned", pinned);
     if (!pinned) {
       steps.forEach(function (li) { li.classList.remove("is-past"); li.classList.add("is-active"); });
+      bodies.forEach(function (body) { if (body.slide) body.slide.cancel(); });
       active = -1;
     }
     if (still()) studioShot.style.removeProperty("--open");
+    measureScenes();
+  }
+  // Positions in document coordinates stay fixed during a scroll.
+  var processY, processTravel, studioY;
+  function measureScenes() {
+    var y = window.scrollY;
+    var box = process.getBoundingClientRect();
+    processY = box.top + y;
+    processTravel = Math.max(1, box.height - window.innerHeight);
+    studioY = studioShot.getBoundingClientRect().top + y;
     updateScenes();
   }
   var lastOpen = "";
   function updateScenes() {
     if (still()) { lastOpen = ""; return; }
-    // Читаем геометрию обеих сцен до изменения классов и стилей.
-    var h = window.innerHeight;
-    var box = pinned && process.getBoundingClientRect();
-    var open = clamp((h - studioShot.getBoundingClientRect().top) / (h * 0.75), 0, 1).toFixed(3);
-    if (box) {
-      var p = clamp(-box.top / Math.max(1, box.height - h), 0, 0.999);
+    var h = window.innerHeight, y = window.scrollY;
+    var open = clamp((h + y - studioY) / (h * 0.75), 0, 1).toFixed(3);
+    if (pinned) {
+      var p = clamp((y - processY) / processTravel, 0, 0.999);
       setStep(Math.floor(p * steps.length));
     }
     if (lastOpen !== open) studioShot.style.setProperty("--open", lastOpen = open);
   }
-  var ticking = false;
-  function onScroll() {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () {
-      ticking = false;
-      updateScenes();
-    });
-  }
-
-  window.addEventListener("scroll", onScroll, { passive: true });
+  var geometry = new ResizeObserver(measureScenes);
+  document.querySelectorAll("[data-screen]").forEach(function (screen) { geometry.observe(screen); });
+  geometry.observe(studioShot);
+  window.addEventListener("scroll", updateScenes, { passive: true });
   window.addEventListener("resize", configureProcess);
   Site.onMotion(configureProcess);
   configureProcess();
@@ -416,10 +434,25 @@
     stroke: [800, { transform: ["scaleX(0)", "none"], opacity: [1, 1, 0] }],
     light: [800, { transform: ["translateY(-100%)", "none"], opacity: [1, 1, 0] }],
   };
+  // Shorten the stagger only during continuous rapid scrolling.
+  var lastY = window.scrollY, lastTime = 0, pace = 1;
+  window.addEventListener("scroll", function () {
+    var now = performance.now(), dt = now - lastTime;
+    var speed = Math.abs(window.scrollY - lastY) / window.innerHeight * 1000 / Math.max(16, dt);
+    pace = !isSmall() || dt > 180 ? 1 : clamp(1.65 / Math.max(speed, 0.1), 0.35, 1);
+    lastY = window.scrollY;
+    lastTime = now;
+  }, { passive: true });
   function move(el, name, wait, pseudo) {
-    var timing = { duration: FRAMES[name][0], delay: wait, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: pseudo ? "both" : "backwards" };
+    var timing = { duration: FRAMES[name][0] * pace, delay: wait * pace, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: pseudo ? "both" : "backwards" };
     if (pseudo) timing.pseudoElement = pseudo;
-    var animation = el.animate(FRAMES[name][1], timing);
+    var animation;
+    try { animation = el.animate(FRAMES[name][1], timing); }
+    catch (error) {
+      // Старый WebKit не умеет анимировать псевдоэлементы.
+      if (!pseudo) throw error;
+      animation = el.animate({ opacity: [0.2, 1] }, { duration: timing.duration, delay: timing.delay });
+    }
     animation.id = "in-" + name;
     return animation;
   }
@@ -495,15 +528,16 @@
     var last = item.time;
     item.parts.forEach(function (part) {
       var at = wait + part.wait;
-      part.el.classList.remove("is-due");
       if (part.kind === "lines") {
         part.text = part.el.textContent;
         at = splitLines(part.el, at, move);
-      } else if (part.kind !== "count") {
+      }
+      part.el.classList.remove("is-due");
+      if (part.kind !== "lines" && part.kind !== "count") {
         part.el.classList.add("is-in", "is-in--" + part.kind);
         part.moves = show(part.el, part.kind, at);
       }
-      last = Math.max(last, at + 1000);
+      last = Math.max(last, (at + 1000) * pace);
     });
     if (item.play) item.play();
     item.timer = setTimeout(function () { finish(item); }, last);

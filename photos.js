@@ -38,7 +38,11 @@
   function loadHero(id, small) {
     var pair = pairs.find(function (item) { return item.id === id; });
     if (!pair || !pair.video) return loadPair(id, small);
-    return Promise.all(["first", "last", "wall"].map(function (name) { return probe("media/" + id + "-" + name + ".webp"); })).then(function (urls) {
+    return Promise.all(["first", "last", "wall"].map(function (name) {
+      var base = "media/" + id + "-" + name;
+      if (!small || name === "wall") return probe(base + ".webp");
+      return probe(base + "-960.webp").then(function (url) { return url || probe(base + ".webp"); });
+    })).then(function (urls) {
       return urls.every(Boolean) ? { id: id, dirty: urls[0], clean: urls[1], wall: urls[2] } : loadPair(id, small);
     });
   }

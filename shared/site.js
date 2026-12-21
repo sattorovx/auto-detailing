@@ -96,8 +96,9 @@
     var button = messenger.getBoundingClientRect();
     var margin = (MESSENGER_GAP - button.top) + "px 0px " +
       (button.bottom + MESSENGER_GAP - window.innerHeight) + "px 0px";
-    if (margin === messengerMargin) return;
-    messengerMargin = margin;
+    var key = margin + (window.innerWidth < 900 && document.querySelector(".final__actions") ? "mobile" : "");
+    if (key === messengerMargin) return;
+    messengerMargin = key;
     if (messengerObserver) messengerObserver.disconnect();
     var visible = new Set();
     messengerObserver = new IntersectionObserver(function (entries) {
@@ -108,8 +109,14 @@
       messenger.classList.toggle("is-hidden", visible.size > 0);
     }, { rootMargin: margin });
     busyScreens.forEach(function (el) { messengerObserver.observe(el); });
+    var actions = document.querySelector(".final__actions");
+    if (window.innerWidth < 900 && actions) {
+      messengerObserver.observe(actions);
+      document.querySelectorAll(".masters, .process").forEach(function (el) { messengerObserver.observe(el); });
+    }
   }
   window.addEventListener("resize", placeMessenger);
+  document.addEventListener("DOMContentLoaded", placeMessenger);
   if (messenger) new ResizeObserver(placeMessenger).observe(messenger);
 
   /* Движение: null — как решила система; false — спокойная версия (motion: false в tweaks);
@@ -152,6 +159,21 @@
     var loaded = false;
     var stall = 0;
     var slow = 0;
+    var catchup = 0;
+    // Пока декодер телефона занят, показываем мойку по двум уже загруженным кадрам.
+    function pendingFrame() {
+      if (catchup || window.innerWidth >= 900 || !section.classList.contains("has-video")) return;
+      catchup = setTimeout(function () {
+        catchup = 0;
+        if (!loaded) return;
+        section.classList.remove("has-video");
+        onChange();
+      }, 160);
+    }
+    function readyFrame() {
+      clearTimeout(catchup);
+      catchup = 0;
+    }
     video.className = "scene-video";
     video.muted = true;
     video.playsInline = true;
@@ -161,7 +183,11 @@
     function show(p) { if (source.onShow) source.onShow(p); }
     function seek() {
       // Пока идёт перемотка, новая не начинается: последняя позиция догоняется по seeked
-      if (!loaded || !video.duration || video.readyState < 2 || video.seeking) return;
+      if (!loaded || !video.duration) return;
+      if (video.readyState < 2 || video.seeking) {
+        pendingFrame();
+        return;
+      }
       var time = Math.min((source.at ? source.at(target) : target) * video.duration, video.duration - 0.04);
       // Сдвиг меньше кадра картинку не меняет, а перемотка стоит столько же
       if (Math.abs(video.currentTime - time) > SEEK_STEP) {
@@ -180,9 +206,11 @@
           destroy();
           onChange();
         }, SEEK_LIMIT);
+        pendingFrame();
         video.currentTime = time;
         return;
       }
+      readyFrame();
       show(target);
       if (!section.classList.contains("has-video")) {
         section.classList.add("has-video");
@@ -208,6 +236,7 @@
     }
     function destroy() {
       clearTimeout(stall);
+      readyFrame();
       loaded = false;
       window.removeEventListener("load", load);
       window.removeEventListener("touchstart", prime);
@@ -217,7 +246,7 @@
       video.remove();
     }
 
-    ["loadeddata", "progress", "suspend", "canplaythrough"].forEach(function (type) { video.addEventListener(type, check); });
+    ["loadeddata", "progress", "suspend", "canplay", "canplaythrough"].forEach(function (type) { video.addEventListener(type, check); });
     video.addEventListener("error", function () {
       if (!video.hasAttribute("src")) return;
       destroy();
@@ -363,43 +392,55 @@
       input.value = value;
       apply();
     }
-    function follow(event) {
-      var rect = box.getBoundingClientRect();
-      input.value = (event.clientX - rect.left) / rect.width * 100;
+    // Размер сцены не меняется во время жеста. Обновляем границу не чаще экрана.
+    var drag = null, pendingFrame = 0;
+    function follow() {
+      pendingFrame = 0;
+      if (!drag) return;
+      input.value = (drag.last - drag.left) / drag.width * 100;
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
-
-    var drag = null;
+    function cancel(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = 0;
+      drag = null;
+    }
     box.addEventListener("pointerdown", function (event) {
-      if (event.button !== 0 || event.target.closest("a, button")) return;
-      drag = { id: event.pointerId, x: event.clientX, active: event.pointerType === "mouse" };
-      if (drag.active) {
-        box.setPointerCapture(event.pointerId);
-        follow(event);
-      }
+      if (drag || event.button !== 0 || event.target.closest("a, button")) return;
+      var rect = box.getBoundingClientRect();
+      var touch = event.pointerType !== "mouse";
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, last: event.clientX,
+        left: rect.left, width: rect.width, touch: touch,
+        active: !touch || !!event.target.closest(".beam__grip,.beam__core") };
+      box.setPointerCapture(event.pointerId);
+      if (!touch) follow();
     });
     box.addEventListener("pointermove", function (event) {
       if (!drag || event.pointerId !== drag.id) return;
       if (!drag.active) {
-        // Палец: ждём явного движения вбок, чтобы граница не прыгала при прокрутке страницы
-        if (Math.abs(event.clientX - drag.x) < 6) return;
+        var dx = Math.abs(event.clientX - drag.x);
+        if (dx < 4 || dx < Math.abs(event.clientY - drag.y)) return;
         drag.active = true;
-        box.setPointerCapture(event.pointerId);
       }
-      follow(event);
+      drag.last = event.clientX;
+      if (!drag.touch) follow();
+      else if (!pendingFrame) pendingFrame = requestAnimationFrame(follow);
     });
     box.addEventListener("pointerup", function (event) {
       if (!drag || event.pointerId !== drag.id) return;
-      follow(event);
-      drag = null;
-      // Фокус нужен стрелкам, а рамка — только тем, кто пришёл с клавиатуры
+      cancelAnimationFrame(pendingFrame);
+      drag.last = event.clientX;
+      if (drag.active || Math.abs(event.clientY - drag.y) < 6) follow();
+      cancel(event);
       box.classList.add("is-pointed");
       input.focus({ preventScroll: true });
     });
     ["keydown", "blur"].forEach(function (type) {
       input.addEventListener(type, function () { box.classList.remove("is-pointed"); });
     });
-    box.addEventListener("pointercancel", function () { drag = null; });
+    box.addEventListener("pointercancel", cancel);
+    box.addEventListener("lostpointercapture", cancel);
     input.addEventListener("input", apply);
 
     set(options.value === undefined ? 50 : options.value);
