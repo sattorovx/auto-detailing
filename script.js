@@ -252,6 +252,7 @@
     var text = Math.round(clamp(ready, 0, 100)) + "%";
     if (text !== view.ready) $(".ready__value").textContent = view.ready = text;
     if (!view.video) heroMedia.style.setProperty("--wipe", wipe + "%");
+    else heroMedia.style.setProperty("--reel-wipe", wipe + "%");
     return wipe;
   }
 
@@ -421,9 +422,11 @@
       photo(heroPair, "shot__dirty", files.dirty);
       photo(heroPair, "shot__clean", files.clean);
       add(heroPair, "i", "shot__beam");
-      heroMedia.querySelectorAll(".shot__wall").forEach(function (el) { el.remove(); });
+      heroMedia.querySelectorAll(".shot__wall, .shot__sharp").forEach(function (el) { el.remove(); });
       view.reel = files.wall ? files.id : "";
       if (view.reel) photo(heroMedia, "shot__wall", files.wall);
+      // Поверх ролика за полосой воды проявляется чёткий последний кадр: машина в нём стоит так же
+      if (view.reel) photo(heroMedia, "shot__sharp", files.clean);
     },
     draw: function () {
       view.reel = "";
