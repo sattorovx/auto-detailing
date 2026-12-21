@@ -122,7 +122,7 @@
   var split = document.createElement("div");
   split.className = "split";
   split.setAttribute("aria-hidden", "true");
-  stage.insertBefore(split, $(".bar"));
+  stage.insertBefore(split, $(".hero__copy"));
   add(split, "span", "split__label split__label--before", texts.before);
   add(split, "span", "split__label split__label--after", texts.after);
 

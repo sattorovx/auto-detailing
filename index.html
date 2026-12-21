@@ -20,6 +20,31 @@
 <link rel="stylesheet" href="quiz.css">
 </head>
 <body>
+<!-- Шапка вне первого экрана: она закреплена сверху на всей странице -->
+<header class="bar">
+  <a class="bar__name" href="#hero">
+    <img src="logo-line-white.svg" alt="Auto Detailing" width="197" height="36">
+  </a>
+  <nav class="bar__nav">
+    <a class="bar__services" href="#services" data-text="messages.nav.services"></a>
+    <button class="bar__toggle" type="button" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg>
+      <span class="visually-hidden" data-text="texts.menu"></span>
+    </button>
+    <div class="bar__panel" id="menu">
+      <a class="bar__compare" href="#compare" data-text="messages.nav.compare"></a>
+      <a class="bar__more" href="#studio" data-text="messages.nav.studio"></a>
+      <a class="bar__more" href="#reviews" data-text="messages.nav.reviews"></a>
+      <a class="bar__more bar__more--phone" href="#process" data-text="messages.nav.process"></a>
+      <a class="bar__more bar__more--phone" href="#faq" data-text="messages.nav.faq"></a>
+      <button class="bar__phone" type="button" data-contact data-text="studio.phone"></button>
+      <button class="bar__quote origin-button" type="button" data-quote data-text="messages.quoteButton"></button>
+      <!-- На телефоне стоит первым пунктом меню (order в style.css); в конце, чтобы не сбить nth-of-type -->
+      <a class="bar__services bar__services--menu" href="#services" data-text="messages.nav.services"></a>
+    </div>
+  </nav>
+</header>
+
 <section class="hero" data-screen="hero">
   <div class="stage">
     <!-- Рисунок: его заменят снимки из photos или ролик из media -->
@@ -42,28 +67,6 @@
     <div class="stage__top" aria-hidden="true"></div>
     <div class="stage__shade" aria-hidden="true"></div>
 
-    <header class="bar">
-      <a class="bar__name" href="#hero">
-        <img src="logo-line-white.svg" alt="Auto Detailing" width="197" height="36">
-      </a>
-      <nav class="bar__nav">
-        <a class="bar__services" href="#services" data-text="messages.nav.services"></a>
-        <button class="bar__toggle" type="button" aria-expanded="false" aria-controls="menu">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg>
-          <span class="visually-hidden" data-text="texts.menu"></span>
-        </button>
-        <div class="bar__panel" id="menu">
-          <a class="bar__services bar__services--menu" href="#services" data-text="messages.nav.services"></a>
-          <a class="bar__compare" href="#compare" data-text="messages.nav.compare"></a>
-          <a class="bar__more" href="#studio" data-text="messages.nav.studio"></a>
-          <a class="bar__more" href="#reviews" data-text="messages.nav.reviews"></a>
-          <a class="bar__more bar__more--phone" href="#process" data-text="messages.nav.process"></a>
-          <a class="bar__more bar__more--phone" href="#faq" data-text="messages.nav.faq"></a>
-          <button class="bar__phone" type="button" data-contact data-text="studio.phone"></button>
-          <button class="bar__quote origin-button" type="button" data-quote data-text="messages.quoteButton"></button>
-        </div>
-      </nav>
-    </header>
 
     <div class="hero__copy">
       <div class="hero__text">

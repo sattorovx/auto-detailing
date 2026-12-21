@@ -578,7 +578,7 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 @media (max-width: 899px) {
   /* На телефоне в шапке только логотип и значок меню; «Услуги и цены» — первым пунктом в меню */
   .bar > .bar__nav > .bar__services { display: none !important; }
-  .bar .bar__panel .bar__services--menu { display: inline-flex !important; font-size: calc(21px * var(--t)); color: var(--text); text-decoration: none; }
+  .bar .bar__panel .bar__services--menu { order: -1; display: inline-flex !important; font-size: calc(21px * var(--t)); color: var(--text); text-decoration: none; }
   .bar .bar__toggle { margin-left: auto; width: 44px; height: 44px; justify-content: center; text-decoration: none; }
   .bar__panel { max-height: calc(100svh - var(--bar-h, 64px)); overflow-y: auto; }
 }
@@ -597,3 +597,7 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 .messenger-button.is-max::before { opacity: 1; }
 .messenger-button.is-max > svg { opacity: 0; transform: scale(0.6) rotate(12deg); }
 .messenger-button.is-max .messenger-button__max { opacity: 1; transform: none; }
+/* Шапка теперь вне .stage: те же цвета кнопки, что были у неё внутри первого экрана */
+.bar .origin-button { --ob-fill: var(--scene-text); --ob-fill-text: var(--scene); --ob-ring: var(--scene-text); --ob-radius: 999px; }
+.bar :focus-visible { outline-color: var(--accent); }
+[data-theme="yellow"] .bar { --accent: var(--brand); --accent-ink: var(--brand); --accent-text: var(--brand-text, #1F2428); }
