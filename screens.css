@@ -594,3 +594,8 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .faq__tg svg { width: 18px; height: 18px; fill: #fff; translate: -1px 1px; }
 .faq__ask-text { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .2s; }
 .faq__ask:hover .faq__ask-text { text-decoration-color: currentColor; }
+/* На телефоне верх снимка BMW мягко выходит из блока вопросов */
+@media (max-width: 899px) {
+  .final__shot { background: var(--panel); }
+  .final__shot img { -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
+}
