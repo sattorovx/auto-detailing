@@ -257,4 +257,4 @@
 .quiz-photos__remove svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 
 /* Низ секции плавно переходит в цвет блока с вопросами, без резкой границы */
-.quiz { background: linear-gradient(var(--bg) calc(100% - 180px), var(--panel)); }
+.quiz { background: linear-gradient(var(--scene-deep), var(--bg) 160px, var(--bg) calc(100% - 180px), var(--panel)); }

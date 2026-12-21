@@ -579,3 +579,8 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .master__photo { --ratio: 1 / 1; }
   .masters .master { grid-template-columns: minmax(170px, 0.36fr) minmax(0, 1fr); }
 }
+
+/* На компьютере низ блока вопросов плавно темнеет к последнему блоку */
+@media (min-width: 900px) {
+  .faq { background: linear-gradient(var(--panel) calc(100% - 160px), var(--scene-deep)); }
+}
