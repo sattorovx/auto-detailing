@@ -59,6 +59,8 @@
   var CAMERA = ["M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z", "M12 16.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"];
   var STAR = "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z";
   var CHECKS = ["M2.5 12.6l4.2 4.2L14.6 8.4", "M10.6 15.3l1.5 1.5 8.2-8.4"];
+  // Заглушка вместо фото мастера: силуэт профиля
+  var PROFILE = ["M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z", "M4.2 20.4c.9-3.9 4-6.3 7.8-6.3s6.9 2.4 7.8 6.3"];
   var PIN = "M12 21.5s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0c0 5-6.5 11.2-6.5 11.2zM12 12.6a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z";
 
   // ── Снимки ниже первого экрана грузятся после него и только рядом с экраном ──
@@ -102,7 +104,6 @@
     var empty = add(box, "div", "slot__empty");
     icon(empty, "slot__icon", CAMERA);
     add(empty, "p", "slot__caption", caption);
-    if (/^master-[123]$/.test(name)) return box;
     later(box, function () {
       Photos.find(name, isSmall()).then(function (url) {
         if (!url) return;
@@ -120,6 +121,20 @@
     row.setAttribute("aria-hidden", "true");
     for (var i = 0; i < 5; i++) icon(row, "", [STAR]);
     return row;
+  }
+  /* Рейтинг и подписи «Отзыв с Яндекс Карт» открывают окно «Хочу такой сайт»:
+     у настоящей студии здесь будет ссылка на её отзывы */
+  function clickable(el) {
+    el.setAttribute("data-contact", "");
+    el.setAttribute("role", "button");
+    el.tabIndex = 0;
+    el.classList.add("is-clickable");
+    el.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      el.click();
+    });
+    return el;
   }
   function source(parent, text) {
     var line = add(parent, "p", "source");
@@ -139,6 +154,7 @@
     var number = add(li, "b", "trust__value", value);
     number.dataset.value = value;
     add(li, "span", "trust__label", fill(item.label));
+    if (item.value === "{rating}") clickable(li);
     var match = /\d+(?:\s\d{3})*(?:,\d+)?/.exec(value);
     if (match) counters.push({ el: number, value: value, match: match });
   });
@@ -185,7 +201,9 @@
     var li = add(masters, "li", "master");
     slot(li, item.photo, item.caption, "master__photo");
     var about = add(li, "div", "master__about");
-    add(about, "h3", "master__name", item.name);
+    var who = add(about, "div", "master__who");
+    icon(add(who, "span", "master__avatar"), "", PROFILE);
+    add(who, "h3", "master__name", item.name);
     add(about, "p", "master__role", item.role + " · " + item.years);
     add(about, "p", "master__pride", item.pride);
   });
@@ -195,7 +213,7 @@
   var reviews = $(".reviews");
   var reviewsHead = add(reviews, "div", "reviews__head");
   add(reviewsHead, "h2", "", data.reviews.title);
-  var score = add(reviewsHead, "div", "score");
+  var score = clickable(add(reviewsHead, "div", "score"));
   add(score, "b", "score__value", data.rating.value);
   var scoreSide = add(score, "div", "score__side");
   stars(scoreSide);
@@ -216,7 +234,7 @@
     var who = add(body, "p", "review__who");
     add(who, "span", "review__name", item.name);
     add(who, "span", "review__car", item.car);
-    source(body, data.rating.review);
+    clickable(source(body, data.rating.review));
   });
 
   /* Строки выезжают из-под маски. Потом текст снова обычный: переносы живут с шириной.
@@ -323,7 +341,8 @@
   var pinned = false;
   process.style.setProperty("--steps", steps.length);
   function configureProcess() {
-    pinned = !still() && window.innerHeight >= (isSmall() ? 740 : 620) && window.innerWidth >= 320;
+    // На телефоне шаги идут простым списком: закреплённая сцена там застревала при обратной прокрутке
+    pinned = !still() && !isSmall() && window.innerHeight >= 620;
     process.classList.toggle("is-pinned", pinned);
     if (!pinned) {
       steps.forEach(function (li) { li.classList.remove("is-past"); li.classList.add("is-active"); });
@@ -408,12 +427,37 @@
     if (index < 2) {
       if (index === 0) value.append($(".hero__pin").cloneNode(true));
       value.append(pair[1]);
+      if (index === 0 && settings.studio.map) {
+        var route = add(row, "dd", "final__route");
+        var routeButton = add(route, "button", "final__route-button", data.final.route);
+        routeButton.type = "button";
+        routeButton.addEventListener("click", openMap);
+      }
       return;
     }
     var phone = add(value, "button", "final__phone", pair[1]);
     phone.type = "button";
     phone.setAttribute("data-contact", "");
   });
+
+  /* Окно с картой Яндекса: карта грузится только при открытии окна, чтобы не замедлять страницу */
+  function openMap() {
+    var map = settings.studio.map;
+    var point = map.lon + "," + map.lat;
+    var frame = document.createElement("iframe");
+    frame.className = "map-dialog__frame";
+    frame.title = data.final.mapTitle;
+    frame.loading = "eager";
+    frame.referrerPolicy = "no-referrer-when-downgrade";
+    frame.src = "https://yandex.ru/map-widget/v1/?ll=" + point + "&z=" + (map.zoom || 15) + "&pt=" + point + ",pm2ylm";
+    var box = document.createElement("div");
+    box.className = "map-dialog__map";
+    box.append(frame);
+    var info = document.createElement("p");
+    info.className = "map-dialog__info";
+    info.append($(".hero__pin").cloneNode(true), settings.studio.city + ", " + settings.studio.address + " · " + settings.studio.hours);
+    Site.openDialog({ title: data.final.mapTitle, content: [box, info], className: "site-dialog--map" });
+  }
 
   // ── Появление ───────────────────────────────────────────
 

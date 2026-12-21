@@ -265,8 +265,8 @@ h1 { max-width: none; font-size: calc(clamp(30px, min(4.3vw, 7.8vh), 86px) * var
 .tool {
   --gap: clamp(20px, 2vw, 32px);
   display: grid; gap: 0 var(--gap); padding: calc(112px * var(--s)) var(--edge) calc(128px * var(--s));
-  grid-template-columns: minmax(calc(75px + 265px * var(--t)), 27%) minmax(0, 1fr) minmax(280px, 23%);
-  grid-template-areas: "head head head" "packages packages packages" "list car request" "list total request";
+  grid-template-columns: minmax(calc(75px + 265px * var(--t)), 30%) minmax(0, 1fr);
+  grid-template-areas: "head head" "packages packages" "list car" "list total";
   grid-template-rows: auto auto 1fr auto;
   background: var(--panel);
 }
@@ -474,8 +474,8 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
   .bar { gap: 20px; }
   .tool {
     grid-template-columns: minmax(calc(55px + 265px * var(--t)), 40%) minmax(0, 1fr);
-    grid-template-areas: "head head" "packages packages" "list car" "list total" "list request";
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: "head head" "packages packages" "list car" "list total";
+    grid-template-rows: auto auto auto 1fr;
   }
   .services { align-content: start; }
 }
@@ -515,7 +515,7 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
   .frame.has-floor .shot__media::after { background: linear-gradient(var(--scene) 1%, transparent 24%, transparent 78%, var(--scene) 99%); }
   .split__label { font-size: calc(20px * var(--t)); }
 
-  .tool { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "packages" "car" "total" "list" "request"; grid-template-rows: none; padding: calc(96px * var(--s)) var(--edge) calc(104px * var(--s)); }
+  .tool { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "packages" "car" "total" "list"; grid-template-rows: none; padding: calc(96px * var(--s)) var(--edge) calc(104px * var(--s)); }
   .tool__head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .classes { grid-column: 1; grid-row: auto; margin-top: 16px; }
   .tool__packages { margin-top: calc(44px * var(--s)); }
@@ -563,3 +563,37 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
 :where(html:not(.is-still)) .message .is-new { animation: line-in 1.4s var(--out); }
 @keyframes line-in { from { background: var(--accent); } to { background: transparent; } }
 :where(.is-still) :is(.tool__frame, .tool__clean, .work, .work.is-shown, .tool .layer, .digit i, .service__mark, .service__mark svg, .package, .classes span) { transition: none; }
+
+/* ── Шапка закреплена сверху. Пока страница в начале, она прозрачная, дальше — тёмная полоса ── */
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; transition: background-color 0.3s var(--out), box-shadow 0.3s var(--out); }
+.bar.is-scrolled {
+  background: color-mix(in srgb, var(--scene-deep, #111418) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 30px rgb(0 0 0 / 0.25);
+}
+.stage { padding-top: var(--bar-h, 88px); }
+[data-screen] { scroll-margin-top: var(--bar-h, 88px); }
+.bar__services--menu { display: none !important; }
+.bar__toggle svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@media (max-width: 899px) {
+  /* На телефоне в шапке только логотип и значок меню; «Услуги и цены» — первым пунктом в меню */
+  .bar > .bar__nav > .bar__services { display: none !important; }
+  .bar .bar__panel .bar__services--menu { display: inline-flex !important; font-size: calc(21px * var(--t)); color: var(--text); text-decoration: none; }
+  .bar .bar__toggle { margin-left: auto; width: 44px; height: 44px; justify-content: center; text-decoration: none; }
+  .bar__panel { max-height: calc(100svh - var(--bar-h, 64px)); overflow-y: auto; }
+}
+
+/* ── Кнопка мессенджера: раз в 7 секунд на 2 секунды показывает MAX ── */
+.messenger-button { overflow: hidden; isolation: isolate; }
+.messenger-button::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(135deg, #4C5BF4, #8C3FE6); opacity: 0; transition: opacity 0.45s ease;
+}
+.messenger-button > svg, .messenger-button__max { transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.messenger-button__max { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(0.6) rotate(-12deg); }
+.messenger-button__max svg { width: 38px; height: 38px; transform: none; }
+.messenger-button__max path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.messenger-button__max text { fill: #fff; font: 700 8.6px/1 var(--font-display, system-ui), system-ui, sans-serif; letter-spacing: -0.02em; }
+.messenger-button.is-max::before { opacity: 1; }
+.messenger-button.is-max > svg { opacity: 0; transform: scale(0.6) rotate(12deg); }
+.messenger-button.is-max .messenger-button__max { opacity: 1; transform: none; }

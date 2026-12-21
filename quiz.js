@@ -7,12 +7,14 @@
   var settings = window.SETTINGS;
   var words = settings.quiz;
   var Site = window.Site;
-  var STEPS = ["car", "work", "condition", "contact"];
+  var STEPS = ["car", "work", "contact"];
   var count = 0;
 
   // Снимки классов: вырезаны из фото студии, лежат в photos/quiz-<класс>.webp, 480×320
   var CAR_PHOTO = { width: 480, height: 320 };
   var CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+  var CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+  var CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var PLANE = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><path d="M10 25v-3.2l2.6-1 2.2-4.2c.3-.6.9-1 1.6-1h7.4c.6 0 1.2.3 1.5.8l2.7 4.3 2 .9V25h-2.4a2.6 2.6 0 0 1-5.2 0h-5a2.6 2.6 0 0 1-5.2 0z"/></svg>';
 
   /* Элемент: текст всегда вставляется как текст, разметку дают только svg-константы выше. */
@@ -69,7 +71,7 @@
      place: "section" | "dialog". */
   function createQuiz(options) {
     var id = "quiz-" + (++count);
-    var state = { services: new Set(), consult: false, condition: null, reply: words.replies[0].id };
+    var state = { services: new Set(), consult: false, photos: [], reply: words.replies[0].id };
     var index = 0;
     var touched = false;
     var tried = {};
@@ -179,18 +181,7 @@
       refresh();
     }
 
-    // ── 3. Состояние ──
-    var conditionStep = step("condition", words.conditionQuestion);
-    conditionStep.append(h("div", { class: "quiz-conditions" }, words.conditions.map(function (item) {
-      var option = choice("radio", "condition", item.id, [svg(CHECK, "quiz-mark quiz-mark--round"), h("span", {}, item.label)], "quiz-tile quiz-condition");
-      option.input.addEventListener("change", function () {
-        state.condition = item.id;
-        refresh();
-      });
-      return option.el;
-    })), errorLine("condition"));
-
-    // ── 4. Ориентир и контакт ──
+    // ── 3. Ориентир, фото и контакт ──
     var contactStep = step("contact", "");
     var forLine = contactStep.querySelector(".quiz-question");
     var price = h("p", { class: "quiz-price" });
@@ -202,11 +193,49 @@
       placeholder: "+7 (___) ___-__-__", maxlength: "24", class: "quiz-input",
       "aria-describedby": phoneId + "-hint " + id + "-phone-error",
     });
+    // Фото машины: только превью в браузере. В демо снимки никуда не уходят
+    var photoMax = words.photosMax || 5;
+    var photoInput = h("input", { type: "file", accept: "image/*", multiple: true, id: id + "-photos", class: "quiz-photos__input" });
+    var photoList = h("ul", { class: "quiz-photos__list" });
+    var photoNote = h("p", { class: "quiz-field__hint", id: id + "-photos-hint" }, fill(words.photosHint, { max: photoMax }));
+    var photoButton = h("label", { for: id + "-photos", class: "quiz-photos__add", "aria-describedby": id + "-photos-hint" }, [svg(CAMERA, "quiz-photos__icon"), words.photos]);
+    photoInput.addEventListener("change", function () {
+      var files = Array.from(photoInput.files || []).filter(function (file) { return /^image\//.test(file.type); });
+      var room = photoMax - state.photos.length;
+      files.slice(0, Math.max(0, room)).forEach(function (file) {
+        state.photos.push({ file: file, url: URL.createObjectURL(file) });
+      });
+      photoNote.textContent = files.length > room ? fill(words.photosFull, { max: photoMax }) : fill(words.photosHint, { max: photoMax });
+      photoInput.value = "";
+      drawPhotos();
+    });
+    function drawPhotos() {
+      photoList.replaceChildren.apply(photoList, state.photos.map(function (item, i) {
+        var remove = h("button", { type: "button", class: "quiz-photos__remove", "aria-label": words.photosRemove }, svg(CROSS, ""));
+        remove.addEventListener("click", function () {
+          URL.revokeObjectURL(item.url);
+          state.photos.splice(i, 1);
+          photoNote.textContent = fill(words.photosHint, { max: photoMax });
+          drawPhotos();
+          photoInput.focus();
+        });
+        return h("li", { class: "quiz-photos__item" }, [h("img", { src: item.url, alt: "" }), remove]);
+      }));
+      photoList.hidden = !state.photos.length;
+      photoButton.hidden = state.photos.length >= photoMax;
+    }
+    function clearPhotos() {
+      state.photos.forEach(function (item) { URL.revokeObjectURL(item.url); });
+      state.photos = [];
+      drawPhotos();
+    }
+    drawPhotos();
     var consent = h("input", { type: "checkbox", name: id + "-consent", "aria-describedby": id + "-consent-error " + id + "-demo" });
     var submit = h("button", { type: "submit", class: "quiz-submit origin-button" }, words.submit);
     contactStep.append(
       h("div", { class: "quiz-estimate" }, [price, rows, priceNote]),
       h("div", { class: "quiz-fields" }, [
+        h("div", { class: "quiz-field quiz-photos" }, [photoInput, photoButton, photoList, photoNote]),
         h("div", { class: "quiz-field" }, [
           h("label", { for: phoneId, class: "quiz-label" }, words.phone),
           phone,
@@ -275,7 +304,7 @@
     var next = h("button", { type: "button", class: "quiz-next origin-button" }, words.next);
     var nav = h("div", { class: "quiz-nav" }, [back, sum, next]);
 
-    form.append(h("div", { class: "quiz-head" }, [lamps, progress]), carStep, workStep, conditionStep, contactStep, doneStep, nav);
+    form.append(h("div", { class: "quiz-head" }, [lamps, progress]), carStep, workStep, contactStep, doneStep, nav);
 
     back.addEventListener("click", function () { go(index - 1); });
     next.addEventListener("click", forward);
@@ -299,7 +328,6 @@
 
     function valid(name) {
       if (name === "work") return state.consult || state.services.size > 0;
-      if (name === "condition") return Boolean(state.condition);
       return true;
     }
 
@@ -334,7 +362,7 @@
         classId: Site.getClass(),
         serviceIds: state.consult ? [] : orderedServices(),
         consult: state.consult,
-        condition: state.condition,
+        photos: state.photos.length,
         phone: formatPhone(digits),
         reply: state.reply,
       };
@@ -348,6 +376,7 @@
         // Телефон нигде не остаётся: ни в поле, ни в памяти браузера
         phone.value = "";
         consent.checked = false;
+        clearPhotos();
         go(STEPS.length);
       }, function () {
         setError("send", words.sendError);
@@ -372,7 +401,7 @@
 
     function restart() {
       take(null);
-      state.condition = null;
+      clearPhotos();
       state.reply = words.replies[0].id;
       tried = {};
       touched = false;
@@ -427,7 +456,6 @@
       });
       consult.input.checked = state.consult;
       setError("work", tried.work && !valid("work") ? words.workError : "");
-      setError("condition", tried.condition && !valid("condition") ? words.conditionError : "");
 
       writeEstimate(set, classId);
 
@@ -494,7 +522,9 @@
     }
 
     listeners.push(Site.onClass(refresh));
-    go(0, true);
+    // Из блока услуг с выбранными услугами окно открывается сразу на шаге с телефоном
+    var startAtContact = options.target && options.target.startAt === "contact" && state.services.size > 0;
+    go(startAtContact ? STEPS.indexOf("contact") : 0, true);
 
     return {
       el: form,
@@ -504,7 +534,7 @@
         state.services = new Set(ids);
         refresh();
       },
-      destroy: function () { listeners.forEach(function (off) { off(); }); },
+      destroy: function () { listeners.forEach(function (off) { off(); }); clearPhotos(); },
     };
   }
 

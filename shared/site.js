@@ -525,7 +525,7 @@
 
   // ── Заявка ──────────────────────────────────────────────
 
-  /* request: { classId, serviceIds: [id], consult: boolean, condition: id, phone, reply: id }.
+  /* request: { classId, serviceIds: [id], consult: boolean, photos: число снимков, phone, reply: id }.
      Строки сообщения для студии: [{ label, value }]. Их же видит посетитель после отправки. */
   function requestLines(request) {
     var words = settings.quiz;
@@ -538,17 +538,16 @@
       var by = set.counted.includes("ceramic") ? "ceramic" : "restore";
       work.push(find("service", id).name + " (" + words.absorbed[by] + ")");
     });
-    var condition = words.conditions.find(function (item) { return item.id === request.condition; });
     var reply = words.replies.find(function (item) { return item.id === request.reply; });
     var hasPrice = !request.consult && set.counted.length > 0;
     return [
       { label: words.messageCar, value: settings.classes.find(function (item) { return item.id === classId; }).label },
       { label: words.messageWork, value: request.consult || !work.length ? words.messageConsult : work.join(", ") },
-      { label: words.messageCondition, value: condition ? condition.label : "—" },
+      request.photos ? { label: words.messagePhotos, value: words.messagePhotosCount.replace("{n}", request.photos) } : null,
       { label: words.messagePrice, value: hasPrice ? fromPrice(set.total) : words.messageNoPrice },
       { label: words.messagePhone, value: request.phone },
       { label: words.messageReply, value: reply ? reply.message : "—" },
-    ];
+    ].filter(Boolean);
   }
 
   /* ЕДИНСТВЕННОЕ МЕСТО ОТПРАВКИ ЗАЯВКИ. В демо ничего никуда не уходит и нигде не

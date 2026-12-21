@@ -515,6 +515,27 @@
   var sceneSize = new ResizeObserver(measure);
   [stage, copy, titleBox, $(".hero__side")].forEach(function (el) { sceneSize.observe(el); });
 
+  // ── Шапка закреплена: её высота — в --bar-h, после начала прокрутки у неё тёмный фон ──
+  var bar = $(".bar");
+  function barHeight() { document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px"); }
+  new ResizeObserver(barHeight).observe(bar);
+  barHeight();
+  // Над первым экраном шапка прозрачная, как была; когда он уходит, у неё появляется фон
+  var heroSection = $(".hero");
+  function barState() { bar.classList.toggle("is-scrolled", heroSection.getBoundingClientRect().bottom < window.innerHeight * 0.5); }
+  window.addEventListener("scroll", barState, { passive: true });
+  barState();
+
+  // ── Кнопка мессенджера: каждые 7 секунд на 2 секунды иконка Telegram меняется на MAX ──
+  var messengerButton = $(".messenger-button");
+  if (messengerButton) {
+    setInterval(function () {
+      if (Site.reducedMotion() || document.hidden) return;
+      messengerButton.classList.add("is-max");
+      setTimeout(function () { messengerButton.classList.remove("is-max"); }, 2000);
+    }, 7000);
+  }
+
   // ── Меню в шапке на телефоне ────────────────────────────
 
   var toggle = $(".bar__toggle");
@@ -764,6 +785,7 @@
   var knownLines = [];
   function writeRequest(set) {
     var box = $(".message");
+    if (!box) return; // пример заявки убран со страницы
     box.replaceChildren();
     if (!chosen.size) {
       knownLines = [];
@@ -828,7 +850,7 @@
   $(".services").addEventListener("change", sweep);
   $(".packages").addEventListener("click", sweep);
   $(".total .origin-button").addEventListener("click", function () {
-    Site.openQuote(chosen.size ? { serviceIds: Array.from(chosen) } : undefined);
+    Site.openQuote(chosen.size ? { serviceIds: Array.from(chosen), startAt: "contact" } : undefined);
   });
 
   // ── До и после ──────────────────────────────────────────
