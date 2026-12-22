@@ -45,6 +45,13 @@
     return forms[2];
   }
 
+  // Текст, у которого для телефона есть короткий вариант textPhone: лишний прячут screens.css и mobile.css
+  function phrase(el, item) {
+    if (!item.textPhone) { el.textContent = fill(item.text); return; }
+    add(el, "span", "on-wide", fill(item.text));
+    add(el, "span", "on-phone", fill(item.textPhone));
+  }
+
   function icon(parent, className, paths, box) {
     var svg = parent.appendChild(document.createElementNS(NS, "svg"));
     svg.setAttribute("viewBox", box || "0 0 24 24");
@@ -194,7 +201,7 @@
   var studio = $(".studio");
   var studioHead = add(studio, "div", "studio__head");
   add(studioHead, "h2", "", data.studio.title);
-  add(studioHead, "p", "", data.studio.text);
+  phrase(add(studioHead, "p"), data.studio);
   var studioShot = slot(studio, data.studio.photo, data.studio.caption, "studio__photo");
   var masters = add(studio, "ul", "masters");
   data.masters.forEach(function (item) {
@@ -236,6 +243,32 @@
     add(who, "span", "review__car", item.car);
     clickable(source(body, data.rating.review));
   });
+
+  // Телефон: соседние отзывы стоят за краем экрана, поэтому их снимки грузятся вместе с первым
+  if (isSmall()) {
+    var reviewShots = Array.from(reviewList.querySelectorAll(".review__photo"));
+    var loadFirst = reviewShots[0].load;
+    reviewShots[0].load = function () {
+      loadFirst();
+      reviewShots.slice(1).forEach(function (shot) {
+        watcher.unobserve(shot);
+        var load = shot.load;
+        shot.load = function () {};
+        load();
+      });
+    };
+  }
+
+  // Телефон: отзывы листаются вбок, точки показывают, который из них на экране
+  var cards = Array.from(reviewList.querySelectorAll(".review"));
+  var dots = add(reviews, "div", "reviews__dots");
+  dots.setAttribute("aria-hidden", "true");
+  cards.forEach(function (card, index) { add(dots, "i", index ? "" : "is-on"); });
+  reviewList.addEventListener("scroll", function () {
+    var room = reviewList.scrollWidth - reviewList.clientWidth;
+    var now = room > 0 ? Math.round(reviewList.scrollLeft / room * (cards.length - 1)) : 0;
+    Array.from(dots.children).forEach(function (dot, index) { dot.classList.toggle("is-on", index === now); });
+  }, { passive: true });
 
   /* Строки выезжают из-под маски. Потом текст снова обычный: переносы живут с шириной.
      Возвращает, когда тронется последняя строка */
@@ -290,7 +323,7 @@
     var title = add(body, "h3", "step__title");
     add(title, "span", "step__num", String(index + 1));
     title.append(item.title);
-    add(body, "p", "step__text", fill(item.text));
+    phrase(add(body, "p", "step__text"), item);
     var figure = add(li, "figure", "step__picture");
     if (item.picture === "chat") drawChat(figure);
     else picture(figure, item.picture, data.process.pictures[item.picture] || "");
@@ -678,7 +711,7 @@
 
   // Квиз собирается следом, в quiz.js
   document.addEventListener("DOMContentLoaded", function () {
-    [[".compare__head h2", "светом"], [".quiz__intro h2", "за минуту"], [".final__copy h2", "заблестит"]].forEach(function (entry) {
+    [[".tool__head h2", "для своей машины"], [".compare__head h2", "светом"], [".quiz__intro h2", "за минуту"], [".final__copy h2", "заблестит"]].forEach(function (entry) {
       var heading = $(entry[0]);
       if (!heading) return;
       heading.dataset.accent = entry[1];

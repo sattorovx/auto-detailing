@@ -36,6 +36,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="screens.css">
 <link rel="stylesheet" href="quiz.css">
+<!-- Всё, что есть только на телефоне: компьютерной версии этот файл не касается -->
+<link rel="stylesheet" href="mobile.css" media="(max-width: 899px)">
 </head>
 <body>
 <!-- Шапка вне первого экрана: она закреплена сверху на всей странице -->
@@ -112,6 +114,11 @@
     <h2 data-text="texts.servicesTitle"></h2>
     <p data-text="texts.servicesText"></p>
     <fieldset class="classes"><legend class="visually-hidden" data-text="messages.classLabel"></legend></fieldset>
+  </div>
+  <!-- Виден только на телефоне: на экране один список, услуги или сборки -->
+  <div class="tool__tabs" role="group">
+    <button type="button" data-tab="services" aria-pressed="true" data-text="texts.tabServices"></button>
+    <button type="button" data-tab="packages" aria-pressed="false" data-text="texts.packagesTitle"></button>
   </div>
   <div class="tool__packages">
     <h3 data-text="texts.packagesTitle"></h3>

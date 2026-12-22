@@ -4,7 +4,7 @@
 
   // Если из settings.js убрали строку, работает значение отсюда
   var BASE = {
-    motion: true, scrollLength: 2,
+    motion: true, scrollLength: 2, scrollLengthPhone: 1,
     photos: true, heroPhoto: "hero-1", comparePhoto: "compare-1", servicesPhoto: "hero-1", workPhotos: true,
     headingFont: "TikTok Sans", headingSize: 100, textSize: 100, headingWeight: 400,
     heroCaps: true, buttonCaps: false,
@@ -57,6 +57,8 @@
   }
 
   function known(theme) { return THEMES.some(function (entry) { return entry.value === theme; }); }
+  // Белый — только для отдельных секций, кроме первого экрана: его ролик снят в тёмном боксе
+  function knownFor(section, theme) { return known(theme) || (theme === "light" && section !== "hero"); }
 
   // lighter — насколько тоньше: заголовок первого экрана крупный, ему хватает тонкого начертания
   function weight(font, lighter) {
@@ -71,7 +73,7 @@
     var own = values.sectionThemes || {};
     document.querySelectorAll("[data-screen]").forEach(function (section) {
       var theme = own[section.dataset.screen];
-      if (known(theme)) section.dataset.theme = theme;
+      if (knownFor(section.dataset.screen, theme)) section.dataset.theme = theme;
       else delete section.dataset.theme;
     });
   }
@@ -82,7 +84,7 @@
       link("shared/fonts/" + FONTS[values[key]].file + ".css");
     });
     if (!known(values.theme)) values.theme = BASE.theme;
-    values.sectionThemes = Object.fromEntries(Object.entries(values.sectionThemes || {}).filter(function (entry) { return known(entry[1]); }));
+    values.sectionThemes = Object.fromEntries(Object.entries(values.sectionThemes || {}).filter(function (entry) { return knownFor(entry[0], entry[1]); }));
     if (!["pure", "cut", "satin", "asymmetric", "soft"].includes(values.buttonStyle)) values.buttonStyle = BASE.buttonStyle;
     var font = FONTS[values.headingFont] || FONTS["TikTok Sans"];
 
@@ -144,6 +146,15 @@
   }
 
   apply();
+  /* Панель «Твики» лежит вне папки сайта, на GitHub её нет. Она открывается только
+     у файлов на своём компьютере и только по адресу index.html?tweaks. */
+  if (location.protocol === "file:" && new URLSearchParams(location.search).has("tweaks")) {
+    document.addEventListener("DOMContentLoaded", function () {
+      var panel = document.createElement("script");
+      panel.src = "../твики/panel.js";
+      document.body.append(panel);
+    });
+  }
   // Секций ещё нет, пока читается <head>
   document.addEventListener("DOMContentLoaded", applySections);
 

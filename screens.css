@@ -351,6 +351,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 :where(.is-still) .question::details-content { transition: none; }
 
 .heading-accent { color: var(--hero-line2); }
+/* Только для телефона: включает mobile.css */
+.on-phone, .reviews__dots, .tool__tabs { display: none; }
+.tool__head .heading-accent { color: inherit; }
 
 
 /* Keep the changing crop local to the studio photograph. */
@@ -589,3 +592,25 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .faq__tg svg { width: 18px; height: 18px; fill: #fff; translate: -1px 1px; }
 .faq__ask-text { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .2s; }
 .faq__ask:hover .faq__ask-text { text-decoration-color: currentColor; }
+
+/* ── Свой фон у секции (sectionThemes в settings.js) ── */
+/* Белый: ровный фон, акценты темнее, чтобы читались */
+.trust[data-theme="light"] { background: var(--bg); }
+.reviews[data-theme="light"] { --bright: var(--bg); }
+[data-theme="light"] .package[aria-pressed="false"] .package__percent, [data-theme="light"] .total__note .package__percent { color: var(--text); }
+[data-theme="light"] :is(.step__num, .master__avatar, .hero__pin) { color: var(--accent-ink); stroke: var(--accent-ink); }
+[data-theme="light"] .step__num { stroke: none; }
+[data-theme="light"] .faq__ask-text { color: #0B6FA8; }
+[data-theme="light"] .final__telegram.final__telegram { --ob-text: var(--text); --ob-border: var(--text); --ob-fill: var(--text); --ob-fill-text: #fff; }
+/* Снимки остаются тёмными, и текст на них светлый */
+[data-theme="light"] :is(.tool__car, .compare__scene) { --scene-text: #F1F4F6; --scene-text-2: #DBE1E6; }
+@media (min-width: 900px) { [data-theme="light"] .compare__head { --scene-text: #F1F4F6; --hero-line2: #F2C230; } }
+/* Отзывы без своего фона белые; с тёмным фоном текст становится светлым */
+.reviews:is([data-theme="cosmos"], [data-theme="graphite"], [data-theme="graphite2"], [data-theme="coal"]) {
+  --bright: var(--bg); --bright-2: var(--panel); --bright-text: #F1F4F6; --bright-muted: #CCD5E6; --bright-ink: var(--accent);
+}
+/* У этих секций --scene считается из --room на том же элементе, поэтому цвет темы здесь записан прямо */
+:is(.hero, .compare)[data-theme="cosmos"] { --room: #141B2D; }
+:is(.hero, .compare):is([data-theme="graphite"], [data-theme="light"]) { --room: #24292E; }
+:is(.hero, .compare)[data-theme="graphite2"] { --room: #2A2826; }
+:is(.hero, .compare)[data-theme="coal"] { --room: #131415; }

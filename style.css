@@ -39,6 +39,15 @@
   --scene: #131415; --scene-deep: #0E0F10; --glow: #565C62;
   --tone: 0;
 }
+/* Белый: фон экрана отзывов. Ставится только отдельной секции */
+[data-theme="light"] {
+  --bg: #E0E3E5; --panel: #E0E3E5; --well: #F4F6F7; --well-hover: #FFFFFF; --line: #B9C0C6;
+  --text: #1F2428; --text-2: #3C464E; --muted: #4A545D; --chat: #566B7B;
+  --scene: #E0E3E5; --scene-deep: #E0E3E5; --glow: #9AA6B0;
+  --scene-text: #1F2428; --scene-text-2: #3C464E; --hero-line2: #75600F;
+  --accent-ink: color-mix(in oklab, var(--accent), #14181B 62%);
+  --tone: 0;
+}
 /* Жёлтый: фон цвета главной кнопки, текст тёмный. Сцены с машиной тёмные, с тёплым светом */
 [data-theme="yellow"] {
   --bg: var(--brand); --panel: color-mix(in oklab, var(--brand), #000 7%); --well: color-mix(in oklab, var(--brand), #fff 34%);

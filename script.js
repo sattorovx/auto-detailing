@@ -224,11 +224,15 @@
      прокрутку идёт по самой машине: до неё и после неё смотреть не на что. */
   var PHOTO_PATH = [[0.05, -10], [0.92, 110]];
   var REEL_PATH = [[0, -12], [0.1, 15], [0.84, 84], [0.95, 110]];
+  /* На телефоне без разгона и паузы: первое движение пальца сразу ставит воду к бамперу,
+     за последними каплями машина становится чёткой, и страница едет дальше. */
+  var REEL_PATH_PHONE = [[0, -12], [0.03, 17], [0.87, 81], [0.98, 88], [1, 110]];
+  function reelPath() { return view.phone ? REEL_PATH_PHONE : REEL_PATH; }
 
   /* Линия в самом ролике движется неравномерно, поэтому её место задаёт прокрутка,
      а из video.line находится момент, когда линия в кадре стоит там же. */
   function filmTime(points, p) {
-    return along(points, along(REEL_PATH, p), true);
+    return along(points, along(reelPath(), p), true);
   }
 
   function render(p) {
@@ -247,7 +251,7 @@
      Линию на снимках под роликом не двигаем: их не видно. */
   function renderWipe() {
     var p = view.video && view.shown !== null ? view.shown : view.progress;
-    var wipe = view.still ? seam() : along(view.reel ? REEL_PATH : PHOTO_PATH, p);
+    var wipe = view.still ? seam() : along(view.reel ? reelPath() : PHOTO_PATH, p);
     var ready = view.still ? 100 : view.reel ? (wipe - view.car[0]) / (view.car[1] - view.car[0]) * 100 : (wipe + 10) / 1.2;
     var text = Math.round(clamp(ready, 0, 100)) + "%";
     if (text !== view.ready) $(".ready__value").textContent = view.ready = text;
@@ -491,11 +495,12 @@
   }
 
   if (Look.get("photos")) hero.classList.add("is-waiting");
+  function sceneLength() { return Look.get(isSmall() ? "scrollLengthPhone" : "scrollLength"); }
   measure();
   var scene = Site.heroScene({
     section: hero,
     stage: stage,
-    length: Look.get("scrollLength"),
+    length: sceneLength(),
     onProgress: function (p) {
       if (hero.classList.contains("has-video") !== view.video) switchFilm(!view.video);
       render(p);
@@ -519,6 +524,7 @@
     syncVideo();
   });
   mobileScreen.addEventListener("change", updateMotionControl);
+  mobileScreen.addEventListener("change", function () { scene.setLength(sceneLength()); });
   Site.onMotion(updateMotionControl);
   updateMotionControl();
   var sceneSize = new ResizeObserver(measure);
@@ -538,6 +544,10 @@
   // ── Кнопка мессенджера: каждые 7 секунд на 2 секунды иконка Telegram меняется на MAX ──
   var messengerButton = $(".messenger-button");
   if (messengerButton) {
+    // На телефоне у первого экрана есть своя кнопка «Написать»: круглая появляется, когда он ушёл (mobile.css)
+    new IntersectionObserver(function (entries) {
+      messengerButton.classList.toggle("is-early", entries[entries.length - 1].isIntersecting);
+    }, { rootMargin: "-50% 0px 0px" }).observe(heroSection);
     setInterval(function () {
       if (Site.reducedMotion() || document.hidden) return;
       messengerButton.classList.add("is-max");
@@ -581,6 +591,17 @@
     add(label, "span", "", item.label);
     input.addEventListener("change", function () { Site.setClass(item.id); });
   });
+
+  // Телефон: на экране один список — услуги или готовые сборки. Прячет второй mobile.css
+  var tool = $(".tool");
+  var tabs = Array.from(document.querySelectorAll(".tool__tabs button"));
+  $(".tool__tabs").setAttribute("aria-label", messages.tabsLabel);
+  function showTab(name) {
+    tool.dataset.tab = name;
+    tabs.forEach(function (tab) { tab.setAttribute("aria-pressed", String(tab.dataset.tab === name)); });
+  }
+  tabs.forEach(function (tab) { tab.addEventListener("click", function () { showTab(tab.dataset.tab); }); });
+  showTab("services");
 
   function appendSaving(parent, percent) {
     var parts = texts.saving.split("{percent}%");
@@ -921,7 +942,7 @@
   else updateLower();
 
   Look.onChange(function () {
-    scene.setLength(Look.get("scrollLength"));
+    scene.setLength(sceneLength());
     syncVideo();
     measure();
     [heroShot, toolShot, compareShot].forEach(function (shot) { shot.update(); });

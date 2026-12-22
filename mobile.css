@@ -1,0 +1,164 @@
+/* Телефон и планшет до 899 px. Файл подключён последним и только на такой ширине,
+   поэтому правки здесь не меняют компьютерную версию. */
+
+:root { --gap-y: 44px; } /* отступ секции сверху и снизу: один на всю страницу */
+[data-screen] h2 { font-size: calc(clamp(24px, 6.9vw, 34px) * var(--h) * 1.1); line-height: 1.12; }
+.on-wide { display: none; }
+.on-phone { display: inline; }
+
+/* ── Шапка: 52 px вместо 64 ── */
+.bar { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
+.bar__name img { height: 28px; width: auto; }
+.bar .bar__toggle { margin-right: -8px; }
+
+/* ── Первый экран ── */
+.hero__copy { padding-top: clamp(10px, 2svh, 20px); gap: 3svh; }
+.hero__place { margin-top: 12px; }
+/* Счётчик стоит под машиной, кнопки — под большим пальцем */
+.hero__side { gap: 10px; }
+.hero__buttons { order: 1; }
+.ready { min-height: 40px; padding-right: 0; }
+.messenger-button { width: 48px; height: 48px; }
+.messenger-button > svg { width: 28px; height: 28px; }
+.messenger-button__max svg { width: 32px; height: 32px; }
+.messenger-button.is-early { visibility: hidden; opacity: 0; pointer-events: none; }
+
+/* ── Цифры: сетка во всю секцию, от блока остаётся только крест ── */
+.trust { padding: 0; background: color-mix(in oklab, var(--bg), var(--text) 4%); }
+.trust__list { position: relative; grid-auto-rows: 1fr; border: 0; border-radius: 0; background: none; }
+.trust__item, .trust__item:nth-child(even), .trust__item:nth-child(n + 3) { border: 0; }
+.trust__item { justify-content: flex-start; gap: 6px; padding: 18px 10px 16px var(--edge); }
+.trust__item:nth-child(even) { padding: 18px 10px 16px 20px; }
+.trust__list::before, .trust__list::after { content: ""; position: absolute; background: color-mix(in oklab, var(--text) 16%, transparent); pointer-events: none; }
+.trust__list::before { left: calc(50% - 0.5px); top: 0; bottom: 0; width: 1px; }
+.trust__list::after { top: calc(50% - 0.5px); left: 0; right: 0; height: 1px; }
+.trust__value { font-size: calc(28px * var(--h)); }
+.trust__label { line-height: 1.3; }
+
+/* ── Услуги: машина сверху, под ней один список на выбор ── */
+.tool { padding-block: var(--gap-y) 0; grid-template-areas: "head" "car" "tabs" "list" "packages" "total"; }
+.tool__head .heading-accent { color: var(--hero-line2); }
+.classes { margin-top: 16px; }
+.classes span { min-height: 44px; }
+.tool__car { height: clamp(150px, 44vw, 320px); margin-top: 16px; }
+.tool__tabs { grid-area: tabs; display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+.tool__tabs button {
+  position: relative; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-2);
+  font-size: calc(17px * var(--t)); font-weight: 500; cursor: pointer;
+}
+.tool__tabs button[aria-pressed="true"] { color: var(--text); }
+.tool__tabs button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 2px; background: var(--accent); }
+.tool[data-tab="services"] .tool__packages, .tool[data-tab="packages"] .services { display: none; }
+.services { margin-top: 0; }
+.service:last-child { border-bottom: 0; }
+.service label, .service label:has(input:not(:checked)) { min-height: 46px; padding-block: 8px; }
+.service input:checked ~ .service__terms { margin-top: 3px; line-height: 1.35; }
+.tool__packages { margin-top: 12px; padding-bottom: 12px; }
+.tool__packages h3 { display: none; } /* название уже на переключателе */
+.packages { gap: 8px; }
+.package { padding: 12px 14px; gap: 5px 8px; }
+.package__contents { line-height: 1.35; }
+/* Пока ничего не выбрано, сумма стоит под списком; выбрали — держится у низа экрана */
+.total { top: auto; bottom: 0; min-height: 68px; padding-block: 10px max(10px, env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--line); }
+.total.is-empty { position: static; }
+.total__value { font-size: calc(26px * var(--t)); }
+.total.is-empty .total__value { font-size: calc(17px * var(--t)); }
+.total .origin-button { min-height: 44px; }
+/* С клавиатуры строка не прячется под шапкой и суммой */
+.service input, .package { scroll-margin-block: 70px 90px; }
+
+/* ── До и после ── */
+.compare__head { padding-block: var(--gap-y) 20px; }
+/* Лампа рисовалась поверх снимка: на телефоне остаётся только линия */
+.beam__lamp { display: none; }
+.beam__core { top: 0; }
+.beam__grip { width: 24px; height: 24px; left: -12px; bottom: 15%; }
+.beam__grip svg { width: 14px; height: 14px; }
+.compare__label { bottom: 16px; font-size: calc(20px * var(--t)); }
+
+/* ── Бокс и мастера ── */
+.studio, .reviews, .faq { padding-block: var(--gap-y); }
+.studio__head { gap: 8px; }
+.studio__head p { font-size: calc(16px * var(--t)); line-height: 1.45; }
+.studio__photo { --ratio: 16 / 9; margin-top: 18px; }
+.masters { margin-top: 10px; gap: 0; }
+.masters .master { border-top: 0; padding: 10px 0; }
+.masters .master + .master { border-top: 1px solid var(--line); }
+.master__about { position: relative; gap: 2px; padding: 0 0 0 52px; min-height: 40px; align-content: center; }
+.master__who { gap: 0; }
+.master__avatar { position: absolute; left: 0; top: 50%; translate: 0 -50%; }
+.master__role { padding-left: 0; }
+
+/* ── Отзывы листаются вбок ── */
+.reviews__head { gap: 12px; }
+.score__value { font-size: calc(44px * var(--h)); }
+.score__side { gap: 3px; }
+.reviews__list {
+  display: flex; align-items: flex-start; gap: 12px; margin: 20px calc(var(--edge) * -1) 0; padding-inline: var(--edge);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); scrollbar-width: none;
+}
+.reviews__list::-webkit-scrollbar { display: none; }
+.reviews__more { display: contents; }
+.review, .review--main, .reviews__more .review { flex: 0 0 min(84%, 420px); grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-snap-align: start; }
+.review__photo { --ratio: 16 / 10; }
+.review__body { gap: 6px; }
+.review__text, .review--main .review__text { font-family: var(--font-body); font-size: calc(16px * var(--t)); line-height: 1.45; letter-spacing: 0; }
+.review__who { margin-top: 2px; }
+.review .source { display: none; } /* откуда отзывы, сказано у общей оценки */
+.reviews__dots { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
+.reviews__dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklab, var(--text) 28%, transparent); transition: background-color 0.2s; }
+.reviews__dots i.is-on { background: var(--text); }
+
+/* ── От заявки до выдачи: четыре коротких шага и переписка ── */
+.process__stage { padding-block: var(--gap-y); }
+.process__title { max-width: none; }
+.steps { margin-top: 14px; }
+.step__body { padding: 9px 0 9px 18px; }
+.step__text { margin-top: 3px; line-height: 1.35; }
+.step__picture:not(:has(.talk)) { display: none; }
+.step__picture { margin: 8px 0 10px; }
+.bubble__shot { aspect-ratio: 2 / 1; }
+
+/* ── Расчёт ── */
+.quiz { gap: 18px; padding-block: var(--gap-y) 0; }
+.quiz__intro h2 { max-width: none; }
+.quiz__intro p { margin-top: 8px; font-size: calc(16px * var(--t)); max-width: none; }
+.quiz__panel { padding-block: 18px 20px; }
+.quiz-head { margin-bottom: 12px; }
+/* Три машины в ряд, а не столбиком */
+.quiz-step--car .quiz-cars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.quiz-step--car .quiz-car { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch; gap: 6px; padding: 6px 6px 10px; }
+.quiz-step--car .quiz-car__name { font-size: max(14px, calc(14px * var(--t))); line-height: 1.2; text-align: center; hyphens: auto; }
+.quiz-nav { margin-top: 14px; padding-top: 12px; }
+.quiz-next { min-height: 48px; }
+
+/* ── Вопросы ── */
+.faq { row-gap: 10px; }
+.faq__head { gap: 6px; }
+.faq__head p { display: none; } /* то же обещание — в шагах выше и в последнем блоке */
+.question summary { min-height: 50px; padding-block: 12px; gap: 16px; line-height: 1.3; }
+.question__answer { padding-bottom: 16px; font-size: calc(16px * var(--t)); }
+
+/* ── Финал и подвал ── */
+.final__copy { padding-bottom: 22px; gap: 8px; }
+.final__actions { flex-wrap: nowrap; gap: 10px; margin-top: 10px; }
+.final__actions .origin-button { flex: 1 1 auto; min-height: 48px; padding-inline: 10px; font-size: clamp(14px, 4vw, 18px); white-space: nowrap; }
+.final__contacts { row-gap: 12px; padding: 0 var(--edge) 28px; }
+.final__contacts dd { font-size: calc(17px * var(--t)); }
+.final__contacts .final__route { margin-top: -4px; }
+footer { gap: 4px 24px; padding-block: 16px; padding-right: calc(var(--edge) + 60px); font-size: 14px; }
+.footer__name img { height: 26px; width: auto; }
+
+/* Низкий экран: старые телефоны и телефон на боку */
+@media (max-height: 560px) and (orientation: landscape) {
+  .hero__copy { padding-top: 4px; }
+  .hero__side { padding-right: 0; }
+  .ready { order: 1; }
+  .hero__buttons { order: 0; }
+  .total { position: static; }
+}
+
+/* Самые узкие телефоны: две кнопки в ряд не помещаются */
+@media (max-width: 350px) {
+  .final__actions { flex-wrap: wrap; }
+}
