@@ -146,15 +146,6 @@
   }
 
   apply();
-  /* Панель «Твики» лежит вне папки сайта, на GitHub её нет. Она открывается только
-     у файлов на своём компьютере и только по адресу index.html?tweaks. */
-  if (location.protocol === "file:" && new URLSearchParams(location.search).has("tweaks")) {
-    document.addEventListener("DOMContentLoaded", function () {
-      var panel = document.createElement("script");
-      panel.src = "../твики/panel.js";
-      document.body.append(panel);
-    });
-  }
   // Секций ещё нет, пока читается <head>
   document.addEventListener("DOMContentLoaded", applySections);
 

@@ -41,13 +41,14 @@
 .classes { margin-top: 16px; }
 .classes span { min-height: 44px; }
 .tool__car { height: clamp(150px, 44vw, 320px); margin-top: 16px; }
-.tool__tabs { grid-area: tabs; display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
-.tool__tabs button {
+.tool__tabs { grid-area: tabs; }
+:is(.tool__tabs, .quiz-tabs) { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+:is(.tool__tabs, .quiz-tabs) button {
   position: relative; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-2);
   font-size: calc(17px * var(--t)); font-weight: 500; cursor: pointer;
 }
-.tool__tabs button[aria-pressed="true"] { color: var(--text); }
-.tool__tabs button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 2px; background: var(--accent); }
+:is(.tool__tabs, .quiz-tabs) button[aria-pressed="true"] { color: var(--text); }
+:is(.tool__tabs, .quiz-tabs) button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 2px; background: var(--accent); }
 .tool[data-tab="services"] .tool__packages, .tool[data-tab="packages"] .services { display: none; }
 .services { margin-top: 0; }
 .service:last-child { border-bottom: 0; }
@@ -123,12 +124,22 @@
 .quiz { gap: 18px; padding-block: var(--gap-y) 0; }
 .quiz__intro h2 { max-width: none; }
 .quiz__intro p { margin-top: 8px; font-size: calc(16px * var(--t)); max-width: none; }
-.quiz__panel { padding-block: 18px 20px; }
+/* Вся секция одного цвета, чтобы граница со светлыми «Вопросами» читалась. Плитки и поля — светлее фона */
+.quiz__panel { --well: var(--panel); --well-hover: color-mix(in oklab, var(--panel), var(--text) 8%); padding-block: 18px 20px; background: none; }
 .quiz-head { margin-bottom: 12px; }
 /* Три машины в ряд, а не столбиком */
 .quiz-step--car .quiz-cars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .quiz-step--car .quiz-car { grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch; gap: 6px; padding: 6px 6px 10px; }
 .quiz-step--car .quiz-car__name { font-size: max(14px, calc(14px * var(--t))); line-height: 1.2; text-align: center; hyphens: auto; }
+/* Услуги и сборки — по переключателю, «Пока не знаю» видно в обоих */
+.quiz-step--work .quiz-group { display: none; }
+.quiz-step--work[data-tab="services"] .quiz-packages,
+.quiz-step--work[data-tab="packages"] .quiz-check:not(.quiz-check--consult) { display: none; }
+.quiz-tabs { margin-top: 6px; }
+.quiz-tabs + .quiz-group + .quiz-packages { margin-top: 12px; }
+.quiz-step--work .quiz-services .quiz-check:first-child { border-top-color: transparent; }
+.quiz-step--work .quiz-services .quiz-check--consult { margin-top: 4px; border-bottom: 0; }
+@media (max-width: 350px) { .quiz-step--work :is(.quiz-check__name, .quiz-check__price) { font-size: 15px; } }
 .quiz-nav { margin-top: 14px; padding-top: 12px; }
 .quiz-next { min-height: 48px; }
 

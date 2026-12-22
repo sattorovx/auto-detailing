@@ -128,7 +128,20 @@
     var packageButtons = {};
     var serviceRows = {};
     var workStep = step("work", words.workQuestion);
+    // Телефон: на экране один список — услуги или готовые сборки. Прячет второй mobile.css
+    var workTabs = [["services", settings.texts.tabServices], ["packages", words.packagesLabel]].map(function (item) {
+      var tab = h("button", { type: "button", "data-tab": item[0] }, item[1]);
+      tab.addEventListener("click", function () { showTab(item[0]); });
+      return tab;
+    });
+    function showTab(name) {
+      workStep.dataset.tab = name;
+      workTabs.forEach(function (tab) { tab.setAttribute("aria-pressed", String(tab.dataset.tab === name)); });
+    }
+    // Открыли с готовой сборкой — сразу видно, что она отмечена
+    showTab(options.target && options.target.kind === "package" ? "packages" : "services");
     workStep.append(
+      h("div", { class: "quiz-tabs", role: "group", "aria-label": settings.messages.tabsLabel }, workTabs),
       h("p", { class: "quiz-group" }, words.packagesLabel),
       h("div", { class: "quiz-packages" }, settings.packages.map(function (item) {
         var price = h("span", { class: "quiz-package__price" });
@@ -319,7 +332,7 @@
       tried[name] = true;
       if (!valid(name)) {
         refresh();
-        var first = steps[name].querySelector("input");
+        var first = Array.from(steps[name].querySelectorAll("input")).find(function (input) { return input.getClientRects().length; });
         if (first) first.focus();
         return;
       }
