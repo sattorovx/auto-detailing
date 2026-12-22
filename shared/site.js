@@ -160,6 +160,9 @@
     var stall = 0;
     var slow = 0;
     var catchup = 0;
+    var copy = ""; // адрес ролика, прочитанного в память
+    var copied = false;
+    var gone = false;
     // Пока декодер телефона занят, показываем мойку по двум уже загруженным кадрам.
     function pendingFrame() {
       if (catchup || window.innerWidth >= 900 || !section.classList.contains("has-video")) return;
@@ -234,7 +237,22 @@
       // Не раньше: касание без ролика потратило бы единственный запуск впустую
       window.addEventListener("touchstart", prime, { once: true, passive: true });
     }
+    /* Встроенный браузер VS Code не проигрывает ролик, открытый файлом с диска.
+       Тогда ролик один раз читается в память целиком. На сайте в интернете это не нужно. */
+    function loadCopy() {
+      copied = true;
+      fetch(source.src).then(function (answer) { return answer.blob(); }).then(function (blob) {
+        if (gone) return;
+        copy = URL.createObjectURL(blob);
+        video.src = copy;
+      }).catch(function () {
+        if (gone) return;
+        destroy();
+        onChange();
+      });
+    }
     function destroy() {
+      gone = true;
       clearTimeout(stall);
       readyFrame();
       loaded = false;
@@ -244,11 +262,16 @@
       video.removeAttribute("src");
       video.load();
       video.remove();
+      if (copy) URL.revokeObjectURL(copy);
     }
 
     ["loadeddata", "progress", "suspend", "canplay", "canplaythrough"].forEach(function (type) { video.addEventListener(type, check); });
     video.addEventListener("error", function () {
       if (!video.hasAttribute("src")) return;
+      if (location.protocol === "file:" && !copied) {
+        loadCopy();
+        return;
+      }
       destroy();
       onChange();
     });
