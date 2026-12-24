@@ -57,14 +57,108 @@
     return template.replace(/\{(\w+)\}/g, function (all, key) { return values[key]; });
   }
 
-  /* Телефон: только цифры, 10 после +7. Принимает 8…, +7…, 9… */
-  function phoneDigits(value) {
-    var digits = value.replace(/\D/g, "");
-    if (digits.length === 11 && /^[78]/.test(digits)) digits = digits.slice(1);
-    return digits;
-  }
+  /* Поле телефона: +7 стоит с самого начала, дальше только 10 цифр номера.
+     Семёрка из +7 в номер не входит, поэтому при удалении не превращается в его цифру. */
+  function onlyDigits(value) { return value.replace(/\D/g, ""); }
   function formatPhone(digits) {
-    return "+7 (" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6, 8) + "-" + digits.slice(8, 10);
+    var out = "+7 ";
+    if (digits) out += "(" + digits.slice(0, 3);
+    if (digits.length > 3) out += ") " + digits.slice(3, 6);
+    if (digits.length > 6) out += "-" + digits.slice(6, 8);
+    // Лишние цифры видны: номер из буфера молча не обрезаем
+    if (digits.length > 8) out += "-" + digits.slice(8);
+    return out;
+  }
+  function phoneField(input) {
+    var shown = "";   // что стояло в поле до правки
+    var number = "";  // цифры после +7
+    var foreign = false; // вставлен номер другой страны: оставляем как есть и просим российский
+
+    function put(caret) {
+      shown = formatPhone(number);
+      if (input.value !== shown) input.value = shown;
+      if (caret === undefined || document.activeElement !== input) return;
+      // Курсор — сразу за цифрой номера с этим порядковым номером
+      var at = 3;
+      for (var seen = 0; seen < caret && at < shown.length; at++) if (/\d/.test(shown[at])) seen++;
+      input.setSelectionRange(at, at);
+    }
+    function set(value) {
+      number = value;
+      foreign = false;
+      shown = "";
+      if (number) put();
+      else input.value = "";
+    }
+
+    input.addEventListener("focus", function () {
+      if (input.value) return;
+      number = "";
+      put(0);
+    });
+    input.addEventListener("blur", function () { if (!number && !foreign) set(""); });
+    input.addEventListener("input", function (event) {
+      var value = input.value;
+      if (foreign) {
+        value = value.replace(/[^\d+()\- ]/g, "");
+        if (/^\+[^7\d]*[0-689]/.test(value)) {
+          if (value !== input.value) input.value = value;
+          return;
+        }
+        foreign = false;
+        shown = "";
+        number = "";
+      }
+      // Что изменилось: head и tail остались на месте, между ними вставленный текст
+      var caret = input.selectionStart === null ? value.length : input.selectionStart;
+      var head = 0;
+      while (head < caret && head < shown.length && value[head] === shown[head]) head++;
+      var tail = 0;
+      while (tail < value.length - caret && tail < shown.length - head && value[value.length - 1 - tail] === shown[shown.length - 1 - tail]) tail++;
+      var text = value.slice(head, value.length - tail);
+      var before = onlyDigits(shown.slice(2, Math.max(2, head)));
+      var after = onlyDigits(shown.slice(Math.max(2, shown.length - tail)));
+
+      if (!text) {
+        // Стёрли скобку или дефис — стираем соседнюю цифру, иначе курсор застрянет
+        if (value.length < shown.length && before + after === number) {
+          if (event.inputType === "deleteContentForward") after = after.slice(1);
+          else before = before.slice(0, -1);
+        }
+        number = before + after;
+        return put(before.length);
+      }
+
+      var plus = text.lastIndexOf("+");
+      var added = onlyDigits(text.slice(plus + 1));
+      var withCode = plus >= 0 || (head === 1 && added.length > 1);
+      if (withCode && added && added[0] !== "7") {
+        foreign = true;
+        number = "";
+        input.value = shown = "+" + text.slice(plus + 1).replace(/[^\d()\- ]/g, "");
+        return;
+      }
+      if ((withCode && added) || (added.length === 11 && /^[78]/.test(added))) added = added.slice(1);
+      // Вставлен целый номер — он заменяет набранное
+      if (added.length === 10) before = after = "";
+      var next = before + added + after;
+      // Привычные 8 или 7 перед номером: кодов на 79, 89 и 88 нет. Остальные 8… ясны на 11-й цифре
+      if (/^([78]9|88)/.test(next) || (next.length === 11 && /^8[^0]/.test(next))) {
+        next = next.slice(1);
+        if (before) before = before.slice(1);
+        else added = added.slice(1);
+      }
+      // Номер уже полный: лишняя цифра его не меняет
+      if (next.length > 10 && number.length === 10) return put(before.length);
+      number = next;
+      put(before.length + added.length);
+    });
+
+    return {
+      set: set,
+      digits: function () { return number; },
+      foreign: function () { return foreign; },
+    };
   }
 
   /* target — выбор, с которым квиз открыли: { kind, id }, { serviceIds } или ничего.
@@ -203,7 +297,7 @@
     var phoneId = id + "-phone";
     var phone = h("input", {
       type: "tel", id: phoneId, name: "phone", inputmode: "tel", autocomplete: "tel",
-      placeholder: "+7 (___) ___-__-__", maxlength: "24", class: "quiz-input",
+      placeholder: "+7 (___) ___-__-__", maxlength: "64", class: "quiz-input",
       "aria-describedby": phoneId + "-hint " + id + "-phone-error",
     });
     // Фото машины: только превью в браузере. В демо снимки никуда не уходят
@@ -274,18 +368,8 @@
       errorLine("send")
     );
 
-    phone.addEventListener("input", function () {
-      // Вставка из буфера: остаются цифры и знаки номера
-      var clean = phone.value.replace(/[^\d+()\- ]/g, "");
-      var digits = phoneDigits(clean);
-      if (digits.length === 10 && phone.selectionStart === phone.value.length) clean = formatPhone(digits);
-      if (clean !== phone.value) phone.value = clean;
-      if (tried.contact) checkContact(false);
-    });
-    phone.addEventListener("blur", function () {
-      var digits = phoneDigits(phone.value);
-      if (digits.length === 10) phone.value = formatPhone(digits);
-    });
+    var phoneValue = phoneField(phone);
+    phone.addEventListener("input", function () { if (tried.contact) checkContact(false); });
     consent.addEventListener("change", function () { if (tried.contact) checkContact(false); });
 
     // ── Спасибо и пример сообщения ──
@@ -355,8 +439,8 @@
 
     /* Проверка контакта. focus — поставить фокус на первое поле с ошибкой. */
     function checkContact(focus) {
-      var digits = phoneDigits(phone.value);
-      var phoneError = !digits.length ? words.phoneEmpty : digits.length !== 10 ? words.phoneShort : "";
+      var digits = phoneValue.digits();
+      var phoneError = phoneValue.foreign() ? words.phoneForeign : !digits.length ? words.phoneEmpty : digits.length !== 10 ? words.phoneShort : "";
       var consentError = consent.checked ? "" : words.consentError;
       setError("phone", phoneError);
       setError("consent", consentError);
@@ -369,8 +453,7 @@
     function send() {
       tried.contact = true;
       if (sending || !checkContact(true)) return;
-      var digits = phoneDigits(phone.value);
-      phone.value = formatPhone(digits);
+      var digits = phoneValue.digits();
       var request = {
         classId: Site.getClass(),
         serviceIds: state.consult ? [] : orderedServices(),
@@ -387,7 +470,7 @@
       Site.sendRequest(request).then(function (result) {
         showMessage(result && result.lines ? result.lines : Site.requestLines(request));
         // Телефон нигде не остаётся: ни в поле, ни в памяти браузера
-        phone.value = "";
+        phoneValue.set("");
         consent.checked = false;
         clearPhotos();
         go(STEPS.length);

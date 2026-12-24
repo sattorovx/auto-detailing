@@ -37,7 +37,6 @@
 
 /* ── Услуги: машина сверху, под ней один список на выбор ── */
 .tool { padding-block: var(--gap-y) 0; grid-template-areas: "head" "car" "tabs" "list" "packages" "total"; }
-.tool__head .heading-accent { color: var(--hero-line2); }
 .classes { margin-top: 16px; }
 .classes span { min-height: 44px; }
 .tool__car { height: clamp(150px, 44vw, 320px); margin-top: 16px; }

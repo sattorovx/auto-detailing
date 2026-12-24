@@ -585,6 +585,18 @@
       openContact();
       return;
     }
+    // На компьютере услуги удобнее выбирать в секции с ценами, на телефоне — в окне расчёта
+    if (trigger.hasAttribute("data-to-prices") && window.innerWidth >= 900) {
+      var prices = document.getElementById("services");
+      if (prices) {
+        prices.scrollIntoView({ behavior: "instant" });
+        // С клавиатуры дальше идём по услугам, а не снова с шапки
+        var title = prices.querySelector("h2");
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+        return;
+      }
+    }
     var parts = trigger.dataset.quote.split(":");
     openQuote(parts[1] ? { kind: parts[0], id: parts[1] } : undefined);
   });

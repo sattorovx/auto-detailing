@@ -449,6 +449,7 @@ window.SETTINGS = {
     phoneHint: 'На него пришлём цену',
     phoneEmpty: 'Нужен телефон: на него мастер пришлёт цену.',
     phoneShort: 'Номер неполный: нужно 10 цифр после +7.',
+    phoneForeign: 'Нужен российский номер: +7 и ещё 10 цифр.',
     reply: 'Куда ответить',
     replies: [
       { id: 'telegram', label: 'Telegram', message: 'в Telegram' },

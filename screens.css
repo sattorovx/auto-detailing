@@ -103,7 +103,7 @@
 .score__side { display: grid; gap: 6px; color: var(--text-2); }
 .reviews__list { display: grid; gap: calc(56px * var(--s)); margin-top: calc(48px * var(--s)); }
 .review { display: grid; align-items: start; }
-.review--main { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+.review--main { grid-template-columns: minmax(0, 5.6fr) minmax(0, 6.4fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
 .review__photo { --ratio: 4 / 3; }
 .review__body { display: grid; justify-items: start; gap: 12px; }
 .review__top { display: flex; align-items: center; gap: 14px; }
@@ -353,7 +353,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .heading-accent { color: var(--hero-line2); }
 /* Только для телефона: включает mobile.css */
 .on-phone, .reviews__dots, .tool__tabs { display: none; }
-.tool__head .heading-accent { color: inherit; }
 
 
 /* Keep the changing crop local to the studio photograph. */
