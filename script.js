@@ -444,7 +444,8 @@
     },
     place: function () {
       measure();
-      syncVideo();
+      if (reelAllowed) syncVideo();
+      else allowReel();
     },
   });
 
@@ -459,6 +460,9 @@
       src: "media/" + pair.id + (isSmall() ? "-960" : "") + ".mp4",
       holder: heroMedia,
       at: function (p) { return filmTime(points, p); },
+      early: true,
+      // Мойка ещё не началась или первый экран уже пролистан: замены не видно
+      canSwap: function (p) { return p <= 0.01 || hero.getBoundingClientRect().bottom <= 0; },
       onShow: function (p) {
         view.shown = p;
         if (view.video) renderWipe();
@@ -466,26 +470,14 @@
     } : null);
   }
 
-  /* Ролик ждёт, пока страница загрузится, дойдут её снимки и браузер освободится.
+  /* Ролик загружается сразу за снимками первого экрана, чтобы успеть до начала прокрутки.
      При экономии трафика и медленной сети не загружается совсем: прокрутка
      открывает последний кадр поверх первого. */
   function allowReel() {
     var network = navigator.connection || {};
     if (network.saveData || /2g|3g/.test(network.effectiveType || "")) return;
-    if (isSmall()) {
-      reelAllowed = true;
-      syncVideo();
-      return;
-    }
-    var images = Array.from(document.images).filter(function (image) { return image.src && !image.complete && image.loading !== "lazy"; });
-    Promise.all(images.map(function (image) {
-      return new Promise(function (done) { image.addEventListener("load", done); image.addEventListener("error", done); });
-    })).then(function () {
-      (window.requestIdleCallback || setTimeout)(function () {
-        reelAllowed = true;
-        syncVideo();
-      });
-    });
+    reelAllowed = true;
+    syncVideo();
   }
 
   function switchFilm(on) {
@@ -508,7 +500,6 @@
   });
   measure();
   heroShot.update();
-  whenLoaded(function () { setTimeout(allowReel, isSmall() ? 0 : 300); });
 
   // В режиме уменьшения движения запуск анимаций остаётся выбором посетителя.
   var motionButton = add($(".hero__side"), "button", "motion-enable", "Включить анимации");

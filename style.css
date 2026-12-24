@@ -432,6 +432,12 @@ footer { padding: calc(56px * var(--s)) calc(var(--edge) + 72px) calc(56px * var
   position: absolute; inset: 0 auto 0 0; left: var(--wipe, 110%); width: 18%; margin-left: -9%; opacity: var(--shot-light, 0.5); mix-blend-mode: color-dodge;
   background: radial-gradient(50% 60% at 50% 46%, rgb(206 206 208), rgb(138 140 144) 22%, rgb(56 58 62) 58%, #000);
 }
+/* На первом экране полоса едет за прокруткой: без наложения и через transform браузеру это легко.
+   Проценты в transform считаются от самой полосы, её ширина — 18% кадра. */
+.hero .shot__beam {
+  left: 0; mix-blend-mode: normal; will-change: transform; transform: translateX(calc(var(--wipe, 110%) / 0.18));
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.3), transparent);
+}
 /* Ролик виден целиком и один: кадры под ним (первый и последний из него же) прячутся сразу */
 .hero.has-video .shot__pair { transition: none !important; }
 /* Чёткий кадр поверх ролика: мойка идёт роликом целиком, а в самом конце машина плавно становится чёткой */

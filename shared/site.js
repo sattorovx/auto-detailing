@@ -147,7 +147,9 @@
   /* Файла нет — остаётся то, что было. Когда ролик готов, секция получает класс has-video;
      onChange сообщает, что он готов или пропал.
      source.at(p) — какую долю ролика показать при прогрессе p, по умолчанию сам p;
-     source.onShow(p) — кадр для p уже на экране.
+     source.onShow(p) — кадр для p уже на экране;
+     source.canSwap(p) — можно ли сейчас заменить снимки роликом, по умолчанию всегда;
+     source.early — загружать ролик сразу, не дожидаясь всей страницы.
      Четыре перемотки подряд дольше SEEK_LIMIT — устройство не тянет ролик: он убирается,
      остаётся то, что под ним. */
   var SEEK_LIMIT = 400;
@@ -159,24 +161,10 @@
     var loaded = false;
     var stall = 0;
     var slow = 0;
-    var catchup = 0;
     var copy = ""; // адрес ролика, прочитанного в память
     var copied = false;
     var gone = false;
-    // Пока декодер телефона занят, показываем мойку по двум уже загруженным кадрам.
-    function pendingFrame() {
-      if (catchup || window.innerWidth >= 900 || !section.classList.contains("has-video")) return;
-      catchup = setTimeout(function () {
-        catchup = 0;
-        if (!loaded) return;
-        section.classList.remove("has-video");
-        onChange();
-      }, 160);
-    }
-    function readyFrame() {
-      clearTimeout(catchup);
-      catchup = 0;
-    }
+    var watcher = null; // сцена ушла с экрана — удобный момент для замены
     video.className = "scene-video";
     video.muted = true;
     video.playsInline = true;
@@ -187,10 +175,10 @@
     function seek() {
       // Пока идёт перемотка, новая не начинается: последняя позиция догоняется по seeked
       if (!loaded || !video.duration) return;
-      if (video.readyState < 2 || video.seeking) {
-        pendingFrame();
-        return;
-      }
+      // Посреди прокрутки снимки роликом не заменяем: картинка бы прыгнула
+      if (source.canSwap && !section.classList.contains("has-video") && !source.canSwap(target)) return;
+      // Декодер не успевает — на экране остаётся последний кадр ролика, снимки не возвращаются
+      if (video.readyState < 2 || video.seeking) return;
       var time = Math.min((source.at ? source.at(target) : target) * video.duration, video.duration - 0.04);
       // Сдвиг меньше кадра картинку не меняет, а перемотка стоит столько же
       if (Math.abs(video.currentTime - time) > SEEK_STEP) {
@@ -209,11 +197,9 @@
           destroy();
           onChange();
         }, SEEK_LIMIT);
-        pendingFrame();
         video.currentTime = time;
         return;
       }
-      readyFrame();
       show(target);
       if (!section.classList.contains("has-video")) {
         section.classList.add("has-video");
@@ -236,6 +222,11 @@
       holder.prepend(video);
       // Не раньше: касание без ролика потратило бы единственный запуск впустую
       window.addEventListener("touchstart", prime, { once: true, passive: true });
+      if (!source.canSwap) return;
+      // Ролик должен быть готов до первого касания: после него снимки уже не меняются
+      if (window.innerWidth < 900) prime();
+      watcher = new IntersectionObserver(seek);
+      watcher.observe(section);
     }
     /* Встроенный браузер VS Code не проигрывает ролик, открытый файлом с диска.
        Тогда ролик один раз читается в память целиком. На сайте в интернете это не нужно. */
@@ -254,7 +245,7 @@
     function destroy() {
       gone = true;
       clearTimeout(stall);
-      readyFrame();
+      if (watcher) watcher.disconnect();
       loaded = false;
       window.removeEventListener("load", load);
       window.removeEventListener("touchstart", prime);
@@ -276,7 +267,7 @@
       onChange();
     });
     // Сначала первый экран со снимком, ролик следом
-    if (document.readyState === "complete") load();
+    if (source.early || document.readyState === "complete") load();
     else window.addEventListener("load", load, { once: true });
 
     return { seek: function (p) { target = p; seek(); }, destroy: destroy };
