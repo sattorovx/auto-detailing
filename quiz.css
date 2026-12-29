@@ -120,14 +120,15 @@
 .quiz-field__hint { margin-top: 6px; font-size: max(14px, calc(15px * var(--t))); color: var(--text-2); }
 
 /* Куда ответить: переключатель как классы машины на экране услуг */
-.quiz-replies { display: flex; padding: 4px; border-radius: var(--radius); background: var(--well); }
+.quiz-replies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--well); }
 .quiz-reply { position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; }
-.quiz-reply span { display: grid; place-items: center; min-height: 48px; padding: 4px 8px; overflow-wrap: anywhere; line-height: 1.2; border-radius: var(--small-radius); font-size: calc(16px * var(--t)); color: var(--text-2); text-align: center; transition: background-color 0.2s, color 0.2s; }
+.quiz-reply span { display: grid; place-items: center; min-height: 48px; padding: 4px 2px; line-height: 1.2; border-radius: var(--small-radius); font-size: calc(16px * var(--t)); color: var(--text-2); text-align: center; transition: background-color 0.2s, color 0.2s; }
 .quiz-reply input:checked + span { background: var(--text); color: var(--bg); }
 .quiz-reply:has(input:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: var(--small-radius); }
 
 .quiz-consent { border-top: 0; padding: 4px 0; grid-template-columns: 24px minmax(0, 1fr); }
 .quiz-demo { margin-top: 8px; padding-left: 38px; font-size: max(14px, calc(15px * var(--t))); line-height: 1.4; color: var(--text-2); }
+.quiz-policy { margin-left: 38px; }
 .quiz-submit { width: 100%; min-height: calc(56px * var(--b)); margin-top: calc(28px * var(--s)); }
 
 /* ── Спасибо ── */
@@ -258,3 +259,24 @@
 .quiz-photos__remove svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* Заголовок слева прилипает ниже закреплённой шапки, а не под ней */
 .quiz__intro { top: calc(var(--bar-h, 88px) + 24px * var(--s)); }
+
+/* Поле с фокусом и начало шага не прячутся под закреплённой шапкой */
+.quiz-form--section { scroll-margin-top: calc(var(--bar-h, 88px) + 20px); }
+.quiz-form--section :is(input, button) { scroll-margin-block: calc(var(--bar-h, 88px) + 56px) 32px; }
+
+/* Ошибка шага услуг стоит над кнопками во всю ширину */
+.quiz-nav .quiz-error { order: -2; flex: 1 0 100%; margin: 0; }
+/* Крестик окна расчёта остаётся на виду, пока окно листают */
+.site-dialog--quiz .site-dialog__body > h2 { grid-area: 1 / 1; }
+.site-dialog--quiz .site-dialog__body > .quiz-form { grid-area: 2 / 1; }
+.site-dialog--quiz .site-dialog__close { position: sticky; z-index: 2; top: 10px; right: auto; grid-area: 1 / 1 / span 2; align-self: start; justify-self: end; margin: -10px -10px 0 0; background: var(--dialog-bg); }
+.site-dialog--quiz .site-dialog__close:hover { background: color-mix(in srgb, var(--dialog-bg), currentColor 12%); }
+
+@container (max-width: 600px) { .quiz-price { font-size: clamp(28px, 9.5vw, 40px); } }
+/* Узкий телефон: в примере заявки подпись над значением, слова не рвутся */
+@media (max-width: 380px) {
+  .quiz-message dl, .quiz-message dl div { grid-template-columns: minmax(0, 1fr); }
+  .quiz-message dl div { padding: 4px 0; }
+}
+/* Телефон на боку: полоса с кнопками не закрывает варианты */
+@media (max-height: 560px) and (orientation: landscape) { .quiz-form--dialog .quiz-nav { position: static; } }

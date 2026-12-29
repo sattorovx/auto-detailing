@@ -45,11 +45,16 @@
     return forms[2];
   }
 
+  // Число не отрывается от своего слова, а тире не начинает строку: «до 5 лет», «1–2 дня», «в 10:00»
+  function tidy(text) {
+    return text.replace(/ — /g, "\u00A0— ").replace(/(до|от|за|в|с) (?=\d)/g, "$1\u00A0").replace(/(\d) (?=лет|год|дн|день|час|минут)/g, "$1\u00A0");
+  }
+
   // Текст, у которого для телефона есть короткий вариант textPhone: лишний прячут screens.css и mobile.css
   function phrase(el, item) {
-    if (!item.textPhone) { el.textContent = fill(item.text); return; }
-    add(el, "span", "on-wide", fill(item.text));
-    add(el, "span", "on-phone", fill(item.textPhone));
+    if (!item.textPhone) { el.textContent = tidy(fill(item.text)); return; }
+    add(el, "span", "on-wide", tidy(fill(item.text)));
+    add(el, "span", "on-phone", tidy(fill(item.textPhone)));
   }
 
   function icon(parent, className, paths, box) {
@@ -161,7 +166,11 @@
     var number = add(li, "b", "trust__value", value);
     number.dataset.value = value;
     add(li, "span", "trust__label", fill(item.label));
-    if (item.value === "{rating}") clickable(li);
+    if (item.value === "{rating}") {
+      // Кнопка — сама цифра, её зона растянута на всю ячейку (screens.css): список остаётся списком
+      clickable(number).setAttribute("aria-label", value + ", " + fill(item.label));
+      li.classList.add("is-clickable");
+    }
     var match = /\d+(?:\s\d{3})*(?:,\d+)?/.exec(value);
     if (match) counters.push({ el: number, value: value, match: match });
   });
@@ -211,7 +220,7 @@
     var who = add(about, "div", "master__who");
     icon(add(who, "span", "master__avatar"), "", PROFILE);
     add(who, "h3", "master__name", item.name);
-    add(about, "p", "master__role", item.role + " · " + item.years);
+    add(about, "p", "master__role", item.role + " · " + item.years.replace(/ /g, "\u00A0"));
     add(about, "p", "master__pride", item.pride);
   });
 
@@ -321,7 +330,7 @@
     li.style.setProperty("--n", index + 1);
     var body = add(li, "div", "step__body");
     var title = add(body, "h3", "step__title");
-    add(title, "span", "step__num", String(index + 1));
+    add(title, "span", "step__num", String(index + 1)).setAttribute("aria-hidden", "true"); // номер уже назовёт список
     title.append(item.title);
     phrase(add(body, "p", "step__text"), item);
     var figure = add(li, "figure", "step__picture");
@@ -346,7 +355,7 @@
     var stamp = add(caption, "time", "bubble__time", chat.clientTime);
     icon(stamp, "bubble__read", CHECKS);
     var answer = add(feed, "div", "bubble bubble--in");
-    var reply = add(answer, "p", "", fill(chat.studio));
+    var reply = add(answer, "p", "", tidy(fill(chat.studio)));
     add(reply, "time", "bubble__time", chat.studioTime);
   }
 
@@ -443,7 +452,7 @@
     var summary = add(details, "summary", "");
     add(summary, "span", "question__text", item.q);
     icon(summary, "question__mark", ["M5 12h14", "M12 5v14"]);
-    add(details, "p", "question__answer", fill(item.a));
+    add(details, "p", "question__answer", tidy(fill(item.a)));
   });
 
   // ── Финал: снимок во всю ширину, призыв и контакты ─────

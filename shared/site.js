@@ -10,7 +10,7 @@
   var motionQuery = window.matchMedia(MOTION);
 
   if (!window.Look && settings.tweaks) document.documentElement.style.setProperty("--accent", settings.tweaks.accent);
-  document.title = settings.studio.name;
+  document.title = settings.studio.tabTitle || settings.studio.name;
 
   // ── Цены ────────────────────────────────────────────────
 
@@ -112,7 +112,7 @@
     var actions = document.querySelector(".final__actions");
     if (window.innerWidth < 900 && actions) {
       messengerObserver.observe(actions);
-      document.querySelectorAll(".masters, .process").forEach(function (el) { messengerObserver.observe(el); });
+      document.querySelectorAll(".studio__head, .masters, .process, .faq__list").forEach(function (el) { messengerObserver.observe(el); });
     }
   }
   window.addEventListener("resize", placeMessenger);
@@ -481,12 +481,14 @@
 
   /* title — заголовок окна, content — элементы внутри, className — свой класс окна,
      onClose — после закрытия. Фокус возвращается туда, откуда окно открыли. */
+  var dialogCount = 0;
   function openDialog(options) {
+    var titleId = "site-dialog-title-" + (++dialogCount); // окно может открыться поверх другого
     var opener = document.activeElement;
     var close = h("button", { type: "button", class: "site-dialog__close", "aria-label": messages.close });
     close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-    var heading = h("h2", { id: "site-dialog-title", tabindex: "-1", autofocus: "" }, options.title);
-    var dialog = h("dialog", { class: "site-dialog " + (options.className || ""), "aria-labelledby": "site-dialog-title" },
+    var heading = h("h2", { id: titleId, tabindex: "-1", autofocus: "" }, options.title);
+    var dialog = h("dialog", { class: "site-dialog " + (options.className || ""), "aria-labelledby": titleId },
       h("div", { class: "site-dialog__body" }, [heading].concat(options.content, close)));
 
     // Щелчок мимо: нажатие тоже должно быть за окном, иначе его закроет выделение текста
@@ -519,6 +521,13 @@
       h("p", {}, messages.contact.text),
       wantButton(),
       h("p", { class: "site-dialog__note" }, messages.contact.note),
+    ] });
+  }
+
+  function openPolicy() {
+    openDialog({ title: messages.policy.title, content: [
+      h("p", {}, messages.policy.text),
+      h("p", { class: "site-dialog__note" }, messages.policy.note),
     ] });
   }
 
@@ -577,10 +586,14 @@
   }
 
   document.addEventListener("click", function (event) {
-    var trigger = event.target instanceof Element && event.target.closest("[data-contact], [data-quote]");
+    var trigger = event.target instanceof Element && event.target.closest("[data-contact], [data-quote], [data-policy]");
     if (!trigger) return;
     event.preventDefault();
     trigger.focus({ preventScroll: true }); // Safari не ставит фокус на кнопку по щелчку
+    if (trigger.hasAttribute("data-policy")) {
+      openPolicy();
+      return;
+    }
     if (trigger.hasAttribute("data-contact")) {
       openContact();
       return;

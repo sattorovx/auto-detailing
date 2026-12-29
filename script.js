@@ -254,7 +254,11 @@
     var wipe = view.still ? seam() : along(view.reel ? reelPath() : PHOTO_PATH, p);
     var ready = view.still ? 100 : view.reel ? (wipe - view.car[0]) / (view.car[1] - view.car[0]) * 100 : (wipe + 10) / 1.2;
     var text = Math.round(clamp(ready, 0, 100)) + "%";
-    if (text !== view.ready) $(".ready__value").textContent = view.ready = text;
+    if (text !== view.ready) {
+      $(".ready__value").textContent = view.ready = text;
+      // Пока машина грязная, счётчик подсказывает, что её отмывает прокрутка
+      $(".ready").classList.toggle("is-start", text === "0%");
+    }
     if (!view.video) heroMedia.style.setProperty("--wipe", wipe + "%");
     else {
       // Последние капли ушли с машины (линия ≈ 81% кадра): чёткий кадр проявляется и к концу ролика стоит целиком
@@ -281,7 +285,7 @@
     var car = view.car;
     return {
       width: width, height: height,
-      left: Math.round(view.phone ? view.width / 2 - width * (car[0] + car[1]) / 200 : view.width * CAR_RIGHT - width * car[1] / 100),
+      left: Math.round(view.phone ? view.width / 2 - width * (car[0] + car[1]) / 200 : view.width * (view.width < 1100 ? 1 : CAR_RIGHT) - width * car[1] / 100),
       // Машина занимает в кадре от 33 до 71 % высоты
       top: Math.round(view.phone ? (view.top + view.bottom) / 2 - height * 0.52 : Math.min(0, view.box.height * 0.56 - height * 0.52)),
     };
@@ -506,7 +510,7 @@
   motionButton.type = "button";
   var mobileScreen = matchMedia("(max-width: 899px)");
   function updateMotionControl() {
-    motionButton.hidden = !mobileScreen.matches || !Site.reducedMotion() || !Look.get("motion");
+    motionButton.hidden = !Site.reducedMotion() || !Look.get("motion");
   }
   motionButton.addEventListener("click", function () {
     motionButton.hidden = true;
@@ -514,7 +518,6 @@
     measure();
     syncVideo();
   });
-  mobileScreen.addEventListener("change", updateMotionControl);
   mobileScreen.addEventListener("change", function () { scene.setLength(sceneLength()); });
   Site.onMotion(updateMotionControl);
   updateMotionControl();
@@ -579,7 +582,15 @@
     input.name = "class";
     input.value = item.id;
     input.checked = item.id === Site.getClass();
-    add(label, "span", "", item.label);
+    var face = add(label, "span");
+    // Снимок класса, тот же, что в расчёте: грузится после первого экрана, нет файла — остаётся одно название
+    var pic = add(face, "img", "classes__pic");
+    pic.alt = "";
+    pic.width = 480;
+    pic.height = 320;
+    pic.addEventListener("error", function () { pic.remove(); });
+    whenLoaded(function () { pic.src = "photos/quiz-" + item.id + ".webp"; });
+    face.append(item.label);
     input.addEventListener("change", function () { Site.setClass(item.id); });
   });
 
@@ -834,6 +845,8 @@
     var ids = Array.from(chosen);
     var set = Site.quote(ids, classId);
 
+    // Класс могли сменить в расчёте: переключатель здесь показывает тот же
+    document.querySelectorAll(".classes input").forEach(function (input) { input.checked = input.value === classId; });
     settings.packages.forEach(function (item) {
       cards[item.id].price.textContent = Site.fromPrice(item.prices[classId]);
       cards[item.id].el.setAttribute("aria-pressed", String(set.packageId === item.id));

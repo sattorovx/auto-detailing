@@ -584,7 +584,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .faq__mark { color: var(--accent-ink); font-weight: inherit; }
 
 /* «Написать в Telegram» в частых вопросах: иконка и текст, без рамки */
-.faq__ask { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-radius: 0; color: #2AABEE; font-weight: 500; }
+.faq__ask { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-radius: 0; color: #45B8F2; font-weight: 500; }
 .faq__ask::before { display: none; }
 .faq__ask:is(:hover, :active, :focus-visible) { color: #5BC0F2; }
 .faq__tg { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #2AABEE; }
@@ -613,3 +613,47 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 :is(.hero, .compare):is([data-theme="graphite"], [data-theme="light"]) { --room: #24292E; }
 :is(.hero, .compare)[data-theme="graphite2"] { --room: #2A2826; }
 :is(.hero, .compare)[data-theme="coal"] { --room: #131415; }
+
+/* Рейтинг: нажимается вся ячейка, а кнопка в ней — цифра */
+.trust__item.is-clickable { position: relative; }
+.trust__value.is-clickable::after { content: ""; position: absolute; inset: 0; }
+
+/* Ссылка на политику обработки данных: под согласием в расчёте и в подвале */
+.policy-link {
+  min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: max(14px, calc(15px * var(--t))); cursor: pointer;
+  text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); text-underline-offset: 4px;
+}
+.policy-link:hover { text-decoration-color: currentColor; }
+
+/* Подсказка у счётчика: место под неё не занято, поэтому, гаснув, она ничего не сдвигает */
+.ready { position: relative; }
+.ready__hint {
+  position: absolute; left: calc(clamp(50px, min(6vw, 11vh), 112px) * var(--t) * 1.75); bottom: 0.7em; width: max-content; max-width: 9.5em;
+  font-size: calc(16px * var(--t)); line-height: 1.25; white-space: normal; color: var(--scene-text); opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+.ready.is-start .ready__hint { opacity: 1; }
+@media (max-width: 899px) { .ready__hint { left: auto; right: 0; bottom: 50%; translate: 0 50%; max-width: 9.5em; font-size: max(14px, calc(14px * var(--t))); text-align: right; } }
+@media (max-width: 899px) and (max-height: 560px) and (orientation: landscape) { .ready__hint { display: none; } }
+
+/* Компьютер: с клавиатуры строка не прячется под шапкой */
+@media (min-width: 900px) {
+  :is(.service input, .package, .question summary, .master, .score) { scroll-margin-block: calc(var(--bar-h, 88px) + 24px) 32px; }
+  /* Кнопка мессенджера не ложится на плюсы вопросов */
+  .faq { padding-right: max(var(--edge), 96px); }
+}
+.is-pinned .step:not(.is-active) .step__body { opacity: 0.72; }
+
+/* Спокойная версия: счётчик не нужен, половины подписаны «До» и «После» */
+.scene--still .ready { display: none; }
+@media (min-width: 900px) {
+  .motion-enable { min-height: 44px; padding: 0; border: 0; background: none; color: var(--scene-text); font: inherit; font-size: calc(17px * var(--t)); cursor: pointer; text-decoration: underline; text-underline-offset: 5px; }
+  .motion-enable[hidden] { display: none; }
+  /* Ход работы без закрепления: шаги два на два во всю ширину */
+  .process:not(.is-pinned) .process__stage { grid-template-columns: minmax(0, 1fr); }
+  .process:not(.is-pinned) .process__title { max-width: none; }
+  .process:not(.is-pinned) .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 4vw, 72px); padding: 0; }
+  .process:not(.is-pinned) .step { display: grid; grid-template-rows: auto 1fr; }
+  .process:not(.is-pinned) .step__picture { align-self: end; margin-bottom: 0; aspect-ratio: 16 / 10; }
+  .process:not(.is-pinned) .talk { position: absolute; inset: 0; }
+}
+@media (max-height: 560px) and (orientation: landscape) { .map-dialog__map { aspect-ratio: auto; height: 55svh; } }

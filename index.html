@@ -4,7 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E12">
-<title>Auto Detailing</title>
+<title>Auto Detailing — детейлинг в Москве: полировка, керамика, плёнка</title>
+<!-- Превью ссылки в Telegram и поиске. Под клиента поменяй тексты, адрес сайта и картинку og-cover.jpg (1200×630).
+     Telegram не выполняет скрипты, поэтому тексты стоят здесь, а не в settings.js -->
+<meta name="description" content="Демо-сайт детейлинг-студии: мойка, химчистка, полировка, керамика и плёнка. Цены сразу, расчёт за минуту.">
+<link rel="canonical" href="https://sattorovx.github.io/auto-detailing/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Auto Detailing">
+<meta property="og:title" content="Заезжает пыльной — выезжает новой">
+<meta property="og:description" content="Демо-сайт детейлинг-студии: цены на виду, расчёт за минуту, заявка сразу в Telegram.">
+<meta property="og:url" content="https://sattorovx.github.io/auto-detailing/">
+<meta property="og:image" content="https://sattorovx.github.io/auto-detailing/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Одна машина до и после детейлинга">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Первый кадр hero запрашивается сразу, до скриптов. Поменяешь heroPhoto в settings.js — поменяй имя и здесь -->
+<link rel="preload" as="image" type="image/webp" href="media/hero-2-first-960.webp" media="(max-width: 899px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="media/hero-2-first.webp" media="(min-width: 900px)" fetchpriority="high">
 <link rel="stylesheet" href="shared/fonts/tiktok-sans.css">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -65,6 +83,7 @@
   </nav>
 </header>
 
+<main>
 <section class="hero" data-screen="hero">
   <div class="stage">
     <!-- Рисунок: его заменят снимки из photos или ролик из media -->
@@ -97,7 +116,7 @@
         </p>
       </div>
       <div class="hero__side">
-        <p class="ready"><span data-text="texts.ready"></span> <b class="ready__value">0%</b></p>
+        <p class="ready"><span data-text="texts.ready"></span> <b class="ready__value">0%</b> <span class="ready__hint" data-text="texts.readyHint"></span></p>
         <div class="hero__buttons">
           <button class="hero__cta origin-button" type="button" data-quote data-to-prices data-text="messages.quoteButton"></button>
           <button class="hero__contact origin-button" type="button" data-contact data-text="texts.heroContact"></button>
@@ -133,6 +152,7 @@
       <div class="work__photo"></div>
     </div>
   </div>
+  <ul class="services"></ul>
   <div class="total">
     <div class="total__sum">
       <p class="total__value" aria-hidden="true"></p>
@@ -141,7 +161,6 @@
     </div>
     <button class="origin-button" type="button" data-text="messages.quoteButton"></button>
   </div>
-  <ul class="services"></ul>
 </section>
 
 <section class="compare" data-screen="compare">
@@ -180,12 +199,14 @@
 <section class="faq" data-screen="faq"></section>
 
 <section class="final" data-screen="final"></section>
+</main>
 
 <footer>
   <p class="footer__brand">
     <a class="footer__name" href="#hero"><img src="logo-line-white.svg" alt="Auto Detailing" width="197" height="36"></a>
     <span data-text="screens.footer"></span>
   </p>
+  <button class="policy-link" type="button" data-policy data-text="messages.policy.link"></button>
   <p class="footer__note" data-text="messages.demoNote"></p>
 </footer>
 

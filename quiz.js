@@ -281,7 +281,8 @@
       changedWork();
     });
     list.append(consult.el);
-    workStep.append(list, errorLine("work"));
+    workStep.append(list);
+    errorLine("work"); // стоит у кнопки «Дальше»: в окне полоса с ней закрыла бы ошибку под списком
 
     function changedWork() {
       touched = true;
@@ -362,6 +363,7 @@
           h("label", { class: "quiz-check quiz-consent" }, [consent, svg(CHECK, "quiz-mark"), h("span", { class: "quiz-check__name" }, words.consent)]),
           errorLine("consent"),
           h("p", { class: "quiz-demo", id: id + "-demo" }, words.demo),
+          h("button", { type: "button", class: "policy-link quiz-policy", "data-policy": true }, settings.messages.policy.link),
         ]),
       ]),
       submit,
@@ -375,10 +377,11 @@
     // ── Спасибо и пример сообщения ──
     var doneStep = step("done", words.thanksTitle);
     var message = h("div", { class: "quiz-message" });
+    var photoAsk = h("p", { class: "quiz-hint" }, words.thanksPhoto); // не нужен, если фото уже приложены
     var again = h("button", { type: "button", class: "quiz-again" }, words.again);
     doneStep.append(
       h("p", { class: "quiz-thanks" }, words.thanks),
-      h("p", { class: "quiz-hint" }, words.thanksPhoto),
+      photoAsk,
       h("p", { class: "quiz-group quiz-example" }, words.exampleTitle),
       h("div", { class: "quiz-chat" }, [
         h("p", { class: "quiz-chat__from" }, [svg(PLANE, "quiz-chat__icon"), words.messageFrom]),
@@ -399,7 +402,7 @@
     var back = h("button", { type: "button", class: "quiz-back" }, words.back);
     var sum = h("p", { class: "quiz-sum" }, [h("span", { class: "quiz-sum__label" }, words.sum), h("span", { class: "quiz-sum__value" })]);
     var next = h("button", { type: "button", class: "quiz-next origin-button" }, words.next);
-    var nav = h("div", { class: "quiz-nav" }, [back, sum, next]);
+    var nav = h("div", { class: "quiz-nav" }, [errors.work, back, sum, next]);
 
     form.append(h("div", { class: "quiz-head" }, [lamps, progress]), carStep, workStep, contactStep, doneStep, nav);
 
@@ -417,7 +420,7 @@
       if (!valid(name)) {
         refresh();
         var first = Array.from(steps[name].querySelectorAll("input")).find(function (input) { return input.getClientRects().length; });
-        if (first) first.focus();
+        if (first) first.focus({ preventScroll: true }); // ошибка у кнопки остаётся на экране
         return;
       }
       go(index + 1);
@@ -469,6 +472,7 @@
       // Site.sendRequest берётся в момент отправки: сюда подключают настоящий Telegram
       Site.sendRequest(request).then(function (result) {
         showMessage(result && result.lines ? result.lines : Site.requestLines(request));
+        photoAsk.hidden = request.photos > 0;
         // Телефон нигде не остаётся: ни в поле, ни в памяти браузера
         phoneValue.set("");
         consent.checked = false;
@@ -551,7 +555,7 @@
           : Site.fromPrice(item.prices[classId]);
       });
       consult.input.checked = state.consult;
-      setError("work", tried.work && !valid("work") ? words.workError : "");
+      setError("work", STEPS[index] === "work" && tried.work && !valid("work") ? words.workError : "");
 
       writeEstimate(set, classId);
 
@@ -593,7 +597,7 @@
         var item = find(settings.packages, set.packageId);
         parts.push("«" + item.name + "»");
         lines.push([settings.messages.quote.packageTitle + " «" + item.name + "»",
-          "",
+          item.contents,
           Site.fromPrice(item.prices[classId])]);
       }
       (set.packageId ? set.extras : set.counted).forEach(function (serviceId) {
