@@ -19,6 +19,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   position: relative;
   height: calc((var(--scene-length) + 1) * 100vh);
   height: calc((var(--scene-length) + 1) * 100lvh);
+  /* Целые пиксели: иначе при длине 0.5 и 1.5 кадр в конце мойки сдвигается на полпикселя */
+  height: round(up, calc((var(--scene-length) + 1) * 100lvh), 1px);
 }
 /* !important: position сцены в style.css не должен снять закрепление */
 .scene .scene__stage {
